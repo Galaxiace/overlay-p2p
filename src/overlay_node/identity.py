@@ -90,7 +90,9 @@ class NodeIdentity:
             try:
                 return cls(Ed25519PrivateKey.from_private_bytes(raw_private_key))
             except ValueError as exc:
-                raise IdentityError(f"Файл ключа повреждён или имеет неверный формат: {key_path}") from exc
+                raise IdentityError(
+                    f"Файл ключа повреждён или имеет неверный формат: {key_path}"
+                ) from exc
 
         private_key = Ed25519PrivateKey.generate()
         raw_private_key = private_key.private_bytes(

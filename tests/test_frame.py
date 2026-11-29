@@ -48,8 +48,8 @@ def test_decoder_waits_for_partial_header_and_payload():
     encoded = encode_frame(frame)
     decoder = FrameDecoder()
     assert decoder.feed(encoded[:9]) == []
-    assert decoder.feed(encoded[9:HEADER_SIZE + 2]) == []
-    assert decoder.feed(encoded[HEADER_SIZE + 2:]) == [frame]
+    assert decoder.feed(encoded[9 : HEADER_SIZE + 2]) == []
+    assert decoder.feed(encoded[HEADER_SIZE + 2 :]) == [frame]
 
 
 def test_decoder_returns_multiple_frames_in_one_feed():
@@ -59,9 +59,7 @@ def test_decoder_returns_multiple_frames_in_one_feed():
 
 def test_oversized_payload_is_rejected_from_header():
     decoder = FrameDecoder(max_payload=8)
-    header_with_oversized_length = (
-        b"\x01\x01\x00\x00" + b"0" * 16 + (9).to_bytes(4, "big")
-    )
+    header_with_oversized_length = b"\x01\x01\x00\x00" + b"0" * 16 + (9).to_bytes(4, "big")
     with pytest.raises(FrameError, match="превышает лимит"):
         decoder.feed(header_with_oversized_length)
 

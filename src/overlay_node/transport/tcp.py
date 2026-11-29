@@ -38,9 +38,7 @@ async def read_frame(reader: StreamReader, timeout: float = FRAME_TIMEOUT_SECOND
     if version != PROTOCOL_VERSION:
         raise FrameError(f"Неподдерживаемая версия протокола: {version}")
     if payload_length > MAX_FRAME_PAYLOAD:
-        raise FrameError(
-            f"payload_length={payload_length} превышает лимит {MAX_FRAME_PAYLOAD}"
-        )
+        raise FrameError(f"payload_length={payload_length} превышает лимит {MAX_FRAME_PAYLOAD}")
 
     try:
         payload = await asyncio.wait_for(reader.readexactly(payload_length), timeout)

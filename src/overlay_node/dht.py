@@ -73,9 +73,7 @@ async def replicate_record(
     local_contact = Contact(identity.node_id, local_address)
     candidates = {contact.node_id: contact for contact in routing_table.closest(record.dht_key)}
     candidates[identity.node_id] = local_contact
-    ordered = sorted(
-        candidates.values(), key=lambda c: xor_distance(c.node_id, record.dht_key)
-    )
+    ordered = sorted(candidates.values(), key=lambda c: xor_distance(c.node_id, record.dht_key))
 
     selected: list[str] = []
     acknowledged: list[str] = []
@@ -150,9 +148,9 @@ async def iterative_find_value(
 
     def trim_candidates() -> None:
         if len(candidates) > LOOKUP_POOL_SIZE:
-            nearest = sorted(
-                candidates.values(), key=lambda c: xor_distance(c.node_id, dht_key)
-            )[:LOOKUP_POOL_SIZE]
+            nearest = sorted(candidates.values(), key=lambda c: xor_distance(c.node_id, dht_key))[
+                :LOOKUP_POOL_SIZE
+            ]
             candidates.clear()
             candidates.update((contact.node_id, contact) for contact in nearest)
 
@@ -179,12 +177,14 @@ async def iterative_find_value(
 
     unique_bootstrap = tuple(dict.fromkeys(bootstrap_addresses))
     for offset in range(0, len(unique_bootstrap), alpha):
-        batch = unique_bootstrap[offset:offset + alpha]
-        responses = await asyncio.gather(*(
-            request_find_value(
-                host, port, identity, dht_key, sender_listen_port=listen_port
-            ) for host, port in batch
-        ), return_exceptions=True)
+        batch = unique_bootstrap[offset : offset + alpha]
+        responses = await asyncio.gather(
+            *(
+                request_find_value(host, port, identity, dht_key, sender_listen_port=listen_port)
+                for host, port in batch
+            ),
+            return_exceptions=True,
+        )
         rpc_count += len(batch)
         round_ids: list[str] = []
         for endpoint, result in zip(batch, responses):
@@ -196,7 +196,9 @@ async def iterative_find_value(
             responder = Contact(result.responder_node_id, endpoint, time.monotonic())
             queried.add(responder.node_id)
             round_ids.append(responder.node_id.hex())
-            remember(result.responder_node_id, result.responder_public_key, endpoint, result.contacts)
+            remember(
+                result.responder_node_id, result.responder_public_key, endpoint, result.contacts
+            )
             if result.record is not None:
                 result.record.validate()
                 if result.record.dht_key != dht_key:
@@ -210,31 +212,37 @@ async def iterative_find_value(
     hop_count = 0
     while record is None and hop_count < max_hops:
         shortlist = sorted(candidates.values(), key=lambda c: xor_distance(c.node_id, dht_key))[
-            :routing_table.k
+            : routing_table.k
         ]
         batch = [contact for contact in shortlist if contact.node_id not in queried][:alpha]
         if not batch:
             break
         hop_count += 1
-        responses = await asyncio.gather(*(
-            request_find_value(
-                contact.address[0],
-                contact.address[1],
-                identity,
-                dht_key,
-                sender_listen_port=listen_port,
-                expected_node_id=contact.node_id,
-            ) for contact in batch
-        ), return_exceptions=True)
+        responses = await asyncio.gather(
+            *(
+                request_find_value(
+                    contact.address[0],
+                    contact.address[1],
+                    identity,
+                    dht_key,
+                    sender_listen_port=listen_port,
+                    expected_node_id=contact.node_id,
+                )
+                for contact in batch
+            ),
+            return_exceptions=True,
+        )
         rpc_count += len(batch)
         round_ids = []
         for contact, result in zip(batch, responses):
-            queried.add(contact.node_id)
-            round_ids.append(contact.node_id.hex())
             if isinstance(result, asyncio.CancelledError):
                 raise result
+            queried.add(contact.node_id)
+            round_ids.append(contact.node_id.hex())
             if isinstance(result, Exception):
                 errors.append(f"{contact.address[0]}:{contact.address[1]}: {result}")
+                candidates.pop(contact.node_id, None)
+                routing_table.remove_contact(contact.node_id)
                 continue
             remember(
                 result.responder_node_id,

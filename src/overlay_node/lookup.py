@@ -157,13 +157,18 @@ async def iterative_find_node(
         rpc_count += len(batch)
         round_ids = []
         for contact, result in zip(batch, results):
+            if isinstance(result, asyncio.CancelledError):
+                raise result
+            # Record every attempted contact, but drop failed peers from both
+            # the lookup pool and routing table. Otherwise the same dead peers
+            # can occupy the k-entry shortlist and hide farther live peers.
             queried.add(contact.node_id)
             queried_order.append(contact.node_id.hex())
             round_ids.append(contact.node_id.hex())
-            if isinstance(result, asyncio.CancelledError):
-                raise result
             if isinstance(result, Exception):
                 errors.append(f"{contact.address[0]}:{contact.address[1]}: {result}")
+                candidates.pop(contact.node_id, None)
+                routing_table.remove_contact(contact.node_id)
                 continue
             remember(result, contact.address)
         iteration_log.append(tuple(round_ids))

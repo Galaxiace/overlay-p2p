@@ -9,6 +9,7 @@ from cryptography.x509.oid import NameOID
 
 from overlay_node.identity import NodeIdentity
 from overlay_node.secure_session import (
+    PersistentReplayGuard,
     ReplayGuard,
     ReplayRejected,
     SecureSessionError,
@@ -37,9 +38,10 @@ def test_tls_contexts_require_mutual_tls13_and_bind_certificate_to_node_id(tmp_p
     assert client_context.maximum_version == ssl.TLSVersion.TLSv1_3
     assert server_context.verify_mode == ssl.CERT_REQUIRED
     assert server_context.options & ssl.OP_NO_TICKET
-    assert node_id_from_certificate(
-        certificate.public_bytes(serialization.Encoding.DER)
-    ) == identity.node_id
+    assert (
+        node_id_from_certificate(certificate.public_bytes(serialization.Encoding.DER))
+        == identity.node_id
+    )
 
 
 def test_certificate_with_substituted_node_id_is_rejected(tmp_path):
@@ -55,10 +57,12 @@ def test_certificate_with_substituted_node_id_is_rejected(tmp_path):
         .not_valid_before(now - timedelta(minutes=1))
         .not_valid_after(now + timedelta(days=1))
         .add_extension(
-            x509.SubjectAlternativeName([
-                x509.DNSName("overlay-node"),
-                x509.UniformResourceIdentifier(f"urn:overlay:node:{wrong_id.hex()}"),
-            ]),
+            x509.SubjectAlternativeName(
+                [
+                    x509.DNSName("overlay-node"),
+                    x509.UniformResourceIdentifier(f"urn:overlay:node:{wrong_id.hex()}"),
+                ]
+            ),
             critical=False,
         )
         .sign(identity.private_key, algorithm=None)
@@ -114,12 +118,8 @@ def test_tls_rejects_altered_ciphertext_without_releasing_plaintext(tmp_path):
     server_identity = NodeIdentity.load_or_create(tmp_path / "server")
     ca_dir = tmp_path / "authority"
     cert_dir = tmp_path / "certificates"
-    _client_server_contexts, client_context = create_tls_contexts(
-        client_identity, ca_dir, cert_dir
-    )
-    server_context, _server_client_contexts = create_tls_contexts(
-        server_identity, ca_dir, cert_dir
-    )
+    _client_server_contexts, client_context = create_tls_contexts(client_identity, ca_dir, cert_dir)
+    server_context, _server_client_contexts = create_tls_contexts(server_identity, ca_dir, cert_dir)
 
     client_in, client_out = ssl.MemoryBIO(), ssl.MemoryBIO()
     server_in, server_out = ssl.MemoryBIO(), ssl.MemoryBIO()
@@ -184,6 +184,20 @@ def test_replay_guard_requires_contiguous_counter_and_expires_entries():
     guard.accept(peer_id, session_id, b"a" * 16, counter=0, now=10)
     guard.accept(peer_id, session_id, b"b" * 16, counter=1, now=11)
     guard.accept(peer_id, session_id, b"a" * 16, counter=0, now=21)
+
+
+def test_persistent_replay_guard_survives_reopen_and_fails_closed_at_capacity(tmp_path):
+    path = tmp_path / "replay.sqlite3"
+    peer_id = b"p" * 32
+    first_request = b"a" * 16
+    second_request = b"b" * 16
+    PersistentReplayGuard(path, max_entries=1).accept(peer_id, first_request)
+
+    reopened = PersistentReplayGuard(path, max_entries=1)
+    with pytest.raises(ReplayRejected, match="Duplicate request_id"):
+        reopened.accept(peer_id, first_request)
+    with pytest.raises(ReplayRejected, match="journal is full"):
+        reopened.accept(peer_id, second_request)
 
 
 def test_secure_envelope_rejects_message_id_mismatch():

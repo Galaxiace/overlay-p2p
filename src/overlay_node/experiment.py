@@ -20,16 +20,21 @@ async def run_lookup_experiment(
     count: int = 30,
     output_path: str | Path = "results/lookup_experiment.csv",
     seed: int = 20261007,
+    target_mode: str = "absent",
 ) -> dict[str, float | int | str]:
-    """Run absent-target lookups through a five-peer overlay and save CSV metrics.
+    """Run reproducible lookups through a five-peer overlay and save CSV metrics.
 
     Each query uses a fresh empty routing table, while the same live requester
     identity and the five overlay peers are retained. Bootstrap is a middle
     peer, so candidates returned by it must be queried to continue the lookup.
-    Peer keys are temporary and are removed when the experiment ends.
+    ``target_mode`` may be ``absent`` (random IDs) or ``known`` (live peers
+    other than the bootstrap, initially unknown to the requester). Peer keys
+    are temporary and are removed when the experiment ends.
     """
     if count < 1:
         raise ValueError("Число поисков должно быть не меньше 1")
+    if target_mode not in {"absent", "known"}:
+        raise ValueError("target_mode должен быть absent или known")
 
     rng = random.Random(seed)
     rows: list[dict[str, object]] = []
@@ -93,11 +98,16 @@ async def run_lookup_experiment(
             requester = NodeIdentity.load_or_create(Path(temp_root) / "requester")
             existing_ids = {peer["identity"].node_id for peer in peers}
             existing_ids.add(requester.node_id)
+            known_targets = [peer for peer in peers if peer is not middle_peer]
 
             for number in range(1, count + 1):
-                target = rng.randbytes(32)
-                while target in existing_ids:
+                if target_mode == "known":
+                    target_peer = rng.choice(known_targets)
+                    target = target_peer["identity"].node_id
+                else:
                     target = rng.randbytes(32)
+                    while target in existing_ids:
+                        target = rng.randbytes(32)
 
                 # A new table per search proves that the initiator has no
                 # cached directory of peers or previously learned contacts.
@@ -111,6 +121,7 @@ async def run_lookup_experiment(
                 rows.append(
                     {
                         "search_number": number,
+                        "target_mode": target_mode,
                         "lookup_id": result.lookup_id,
                         "target_node_id": target.hex(),
                         "bootstrap_node_id": middle_peer["identity"].node_id.hex(),
@@ -145,6 +156,7 @@ async def run_lookup_experiment(
     error_count = sum(bool(row["errors"]) for row in rows)
     summary: dict[str, float | int | str] = {
         "search_count": count,
+        "target_mode": target_mode,
         "multihop_count": multihop_count,
         "found_count": found_count,
         "error_count": error_count,
@@ -161,7 +173,7 @@ def print_lookup_experiment_summary(summary: dict[str, float | int | str]) -> No
     print(f"Поисков выполнено: {summary['search_count']}")
     print(f"Многошаговых поисков (не менее 2 RPC): {summary['multihop_count']}")
     print(f"Ошибок запросов: {summary['error_count']}")
-    print(f"Целей ошибочно найдено в сети: {summary['found_count']}")
+    print(f"Успешно найдено целей: {summary['found_count']}")
     print(f"Всего RPC: {summary['rpc_total']}; среднее RPC на поиск: {summary['rpc_average']}")
     print(f"Среднее число итераций: {summary['iteration_average']}")
     print(f"Среднее время: {summary['duration_average_ms']} мс")

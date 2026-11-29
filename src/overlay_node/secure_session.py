@@ -5,11 +5,13 @@ from __future__ import annotations
 import asyncio
 import os
 import secrets
+import sqlite3
 import ssl
 import struct
 import tempfile
 import time
 from collections import OrderedDict
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -118,6 +120,59 @@ class ReplayGuard:
         self._message_ids.move_to_end(message_key)
 
 
+class PersistentReplayGuard:
+    """Durable at-most-once journal for authenticated application request IDs."""
+
+    def __init__(self, path: str | Path, max_entries: int = 1_000_000) -> None:
+        if max_entries < 1:
+            raise ValueError("Persistent replay journal capacity must be positive")
+        self.path = Path(path)
+        self.max_entries = max_entries
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(self._connect()) as connection:
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS processed_requests (
+                    peer_node_id BLOB NOT NULL,
+                    request_id BLOB NOT NULL,
+                    PRIMARY KEY (peer_node_id, request_id)
+                ) WITHOUT ROWID
+                """
+            )
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(self.path, timeout=10.0, isolation_level=None)
+        connection.execute("PRAGMA synchronous=FULL")
+        return connection
+
+    def accept(self, peer_node_id: bytes, request_id: bytes) -> None:
+        if len(peer_node_id) != 32 or len(request_id) != 16:
+            raise SecureSessionError("Invalid NodeID or request_id length")
+        try:
+            with closing(self._connect()) as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                exists = connection.execute(
+                    "SELECT 1 FROM processed_requests WHERE peer_node_id = ? AND request_id = ?",
+                    (peer_node_id, request_id),
+                ).fetchone()
+                if exists is not None:
+                    raise ReplayRejected("Duplicate request_id from authenticated peer")
+                count = connection.execute("SELECT COUNT(*) FROM processed_requests").fetchone()[0]
+                if count >= self.max_entries:
+                    raise ReplayRejected(
+                        "Persistent replay journal is full; refusing requests fail-closed"
+                    )
+                connection.execute(
+                    "INSERT INTO processed_requests (peer_node_id, request_id) VALUES (?, ?)",
+                    (peer_node_id, request_id),
+                )
+                connection.commit()
+        except ReplayRejected:
+            raise
+        except sqlite3.Error as exc:
+            raise SecureSessionError(f"Persistent replay journal failed: {exc}") from exc
+
+
 _CONTEXT_CACHE: dict[tuple[bytes, str, str], tuple[ssl.SSLContext, ssl.SSLContext]] = {}
 
 
@@ -158,14 +213,18 @@ def _load_or_create_ca(ca_directory: Path) -> tuple[Ed25519PrivateKey, Path]:
             authority_key_id = existing.extensions.get_extension_for_class(
                 x509.AuthorityKeyIdentifier
             ).value.key_identifier
-            expected_key_id = x509.SubjectKeyIdentifier.from_public_key(
-                ca_key.public_key()
-            ).digest
-            if isinstance(existing_key, Ed25519PublicKey) and existing_key.public_bytes(
-                serialization.Encoding.Raw, serialization.PublicFormat.Raw
-            ) == ca_key.public_key().public_bytes(
-                serialization.Encoding.Raw, serialization.PublicFormat.Raw
-            ) and subject_key_id == expected_key_id and authority_key_id == expected_key_id:
+            expected_key_id = x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key()).digest
+            if (
+                isinstance(existing_key, Ed25519PublicKey)
+                and existing_key.public_bytes(
+                    serialization.Encoding.Raw, serialization.PublicFormat.Raw
+                )
+                == ca_key.public_key().public_bytes(
+                    serialization.Encoding.Raw, serialization.PublicFormat.Raw
+                )
+                and subject_key_id == expected_key_id
+                and authority_key_id == expected_key_id
+            ):
                 return ca_key, cert_path
         except (ValueError, TypeError, x509.ExtensionNotFound, AttributeError):
             pass
@@ -225,9 +284,12 @@ def _node_certificate(
             san = current.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
             if (
                 isinstance(public_key, Ed25519PublicKey)
-                and public_key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+                and public_key.public_bytes(
+                    serialization.Encoding.Raw, serialization.PublicFormat.Raw
+                )
                 == expected_public_key
-                and f"urn:overlay:node:{expected_node_id.hex()}" in san.get_values_for_type(x509.UniformResourceIdentifier)
+                and f"urn:overlay:node:{expected_node_id.hex()}"
+                in san.get_values_for_type(x509.UniformResourceIdentifier)
                 and current.not_valid_after_utc > datetime.now(timezone.utc)
                 and current.extensions.get_extension_for_class(
                     x509.AuthorityKeyIdentifier
@@ -265,17 +327,21 @@ def _node_certificate(
             critical=False,
         )
         .add_extension(
-            x509.SubjectAlternativeName([
-                x509.DNSName(TLS_DNS_NAME),
-                x509.UniformResourceIdentifier(f"urn:overlay:node:{expected_node_id.hex()}"),
-            ]),
+            x509.SubjectAlternativeName(
+                [
+                    x509.DNSName(TLS_DNS_NAME),
+                    x509.UniformResourceIdentifier(f"urn:overlay:node:{expected_node_id.hex()}"),
+                ]
+            ),
             critical=False,
         )
         .add_extension(
-            x509.ExtendedKeyUsage([
-                x509.oid.ExtendedKeyUsageOID.SERVER_AUTH,
-                x509.oid.ExtendedKeyUsageOID.CLIENT_AUTH,
-            ]),
+            x509.ExtendedKeyUsage(
+                [
+                    x509.oid.ExtendedKeyUsageOID.SERVER_AUTH,
+                    x509.oid.ExtendedKeyUsageOID.CLIENT_AUTH,
+                ]
+            ),
             critical=False,
         )
         .add_extension(
@@ -373,9 +439,7 @@ async def start_tls_server(
     ca_directory: str | Path = DEFAULT_CA_DIRECTORY,
     cert_directory: str | Path = DEFAULT_CERT_DIRECTORY,
 ):
-    server_context, _client_context = create_tls_contexts(
-        identity, ca_directory, cert_directory
-    )
+    server_context, _client_context = create_tls_contexts(identity, ca_directory, cert_directory)
     return await asyncio.start_server(
         client_connected_cb,
         host,
@@ -401,7 +465,9 @@ def node_id_from_certificate(certificate_der: bytes) -> bytes:
         raise SecureSessionError("TLS peer certificate is invalid") from exc
     if TLS_DNS_NAME not in san.get_values_for_type(x509.DNSName):
         raise SecureSessionError("TLS certificate has an unexpected DNS identity")
-    if f"urn:overlay:node:{node_id.hex()}" not in san.get_values_for_type(x509.UniformResourceIdentifier):
+    if f"urn:overlay:node:{node_id.hex()}" not in san.get_values_for_type(
+        x509.UniformResourceIdentifier
+    ):
         raise SecureSessionError("TLS certificate NodeID SAN does not match its public key")
     return node_id
 
@@ -488,6 +554,7 @@ async def read_secure_frame(
     expected_session_id: bytes | None = None,
     expected_counter: int | None = None,
     timeout: float = 5.0,
+    persistent_replay_guard: PersistentReplayGuard | None = None,
 ) -> SecureEnvelope:
     outer = await read_frame(reader, timeout=timeout)
     if outer.message_type != SECURE_ENVELOPE_TYPE or outer.flags != 0:
@@ -496,7 +563,7 @@ async def read_secure_frame(
     if len(outer.payload) < minimum_size:
         raise SecureSessionError("Protected session envelope is truncated")
     session_id, counter = SESSION_HEADER.unpack_from(outer.payload)
-    inner = _decode_inner_frame(outer.payload[SESSION_HEADER.size:])
+    inner = _decode_inner_frame(outer.payload[SESSION_HEADER.size :])
     if inner.request_id != outer.request_id:
         raise SecureSessionError("Envelope message_id does not match inner request_id")
     if expected_session_id is not None and session_id != expected_session_id:
@@ -505,6 +572,8 @@ async def read_secure_frame(
         raise SecureSessionError("Unexpected secure-session message counter")
     if replay_guard is not None:
         replay_guard.accept(peer_id, session_id, inner.request_id, counter)
+    if persistent_replay_guard is not None:
+        persistent_replay_guard.accept(peer_id, inner.request_id)
     return SecureEnvelope(session_id, counter, inner)
 
 

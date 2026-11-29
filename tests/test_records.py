@@ -1,4 +1,5 @@
 from dataclasses import replace
+import time
 
 import pytest
 
@@ -94,3 +95,52 @@ def test_store_rejects_conflicting_record_at_same_sequence(tmp_path):
     )
     assert store.put(first, now=1_700_000_000).accepted
     assert not store.put(conflicting, now=1_700_000_000).accepted
+
+
+def test_store_duplicate_is_idempotent_after_store_restart(tmp_path):
+    identity = NodeIdentity.load_or_create(tmp_path / "identity")
+    path = tmp_path / "replica.json"
+    now = int(time.time())
+    record = NodeRecord.create(
+        identity,
+        (("127.0.0.1", 9000),),
+        sequence_number=7,
+        ttl_seconds=180,
+        now=now,
+    )
+
+    first_store = DHTStore(path)
+    assert first_store.put(record, now=now).accepted
+
+    # A repeated STORE action remains idempotent after the process-level
+    # replay cache has been lost and the persistent store is reopened.
+    reopened_store = DHTStore(path)
+    repeated = reopened_store.put(record, now=now + 1)
+    assert repeated.accepted
+    assert repeated.highest_sequence == 7
+    assert "повторная запись" in repeated.reason
+    assert reopened_store.get(record.dht_key, now=now + 1) == record
+
+
+def test_store_request_id_replay_is_rejected_after_store_restart(tmp_path):
+    identity = NodeIdentity.load_or_create(tmp_path / "identity")
+    path = tmp_path / "replica.json"
+    now = int(time.time())
+    record = NodeRecord.create(
+        identity,
+        (("127.0.0.1", 9000),),
+        sequence_number=3,
+        ttl_seconds=180,
+        now=now,
+    )
+    peer_id = NodeIdentity.load_or_create(tmp_path / "peer").node_id
+    request_id = b"r" * 16
+
+    first_store = DHTStore(path)
+    assert first_store.put_request(record, peer_id, request_id, now=now).accepted
+
+    reopened_store = DHTStore(path)
+    replay = reopened_store.put_request(record, peer_id, request_id, now=now + 1)
+    assert not replay.accepted
+    assert "повтор STORE request_id" in replay.reason
+    assert reopened_store.get(record.dht_key, now=now + 1) == record

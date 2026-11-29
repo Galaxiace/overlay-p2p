@@ -1,0 +1,10 @@
+# Pinned runtime, test and static-analysis dependencies for reproducible installs.
+cryptography==50.0.2
+cffi==2.1.1
+pycparser==3.0
+pytest==8.3.5
+colorama==0.4.6
+iniconfig==2.3.1
+packaging==26.3
+pluggy==1.6.0
+ruff==0.17.6

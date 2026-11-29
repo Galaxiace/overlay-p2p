@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import time
+from collections import deque
 from pathlib import Path
 
 from overlay_node.config import CONFIG
@@ -22,8 +23,9 @@ from overlay_node.protocol import (
 )
 from overlay_node.records import DEFAULT_TTL_SECONDS, NodeRecord, node_record_key
 from overlay_node.routing import Contact, RoutingTable, xor_distance
-from overlay_node.rpc import request_find_node, request_ping
+from overlay_node.rpc import PersistentRPCConnection, request_find_node, request_ping
 from overlay_node.secure_session import (
+    PersistentReplayGuard,
     ReplayGuard,
     peer_node_id,
     read_secure_frame,
@@ -48,152 +50,192 @@ async def _handle_client(
     advertised_address: tuple[str, int],
     record_store: DHTStore | None = None,
     verbose: bool = True,
+    session_idle_timeout: float = CONFIG["session_idle_timeout_seconds"],
+    max_rpc_requests_per_second: int = CONFIG["max_rpc_requests_per_connection_per_second"],
+    persistent_replay_guard: PersistentReplayGuard | None = None,
 ) -> None:
     peer = writer.get_extra_info("peername")
     try:
         authenticated_peer_id = peer_node_id(writer)
-        envelope = await read_secure_frame(
-            reader,
-            peer_id=authenticated_peer_id,
-            replay_guard=_replay_guard_for(identity.node_id),
-        )
-        request = envelope.frame
-        if request.message_type == MessageType.PING:
-            if verbose:
-                print(f"Получен PING от {peer}: {request.payload.decode('utf-8', errors='replace')}")
-            response = Frame(
-                PROTOCOL_VERSION,
-                MessageType.PONG,
-                0,
-                request.request_id,
-                b"PONG: " + request.payload,
+        session_id: bytes | None = None
+        expected_counter = 0
+        recent_request_times: deque[float] = deque()
+        while True:
+            envelope = await read_secure_frame(
+                reader,
+                peer_id=authenticated_peer_id,
+                replay_guard=_replay_guard_for(identity.node_id),
+                expected_session_id=session_id,
+                expected_counter=expected_counter,
+                timeout=session_idle_timeout,
+                persistent_replay_guard=persistent_replay_guard,
             )
-        elif request.message_type == MessageType.FIND_NODE_REQUEST:
-            find_request = FindNodeRequest.from_payload(request.payload)
-            if find_request.sender_node_id != authenticated_peer_id:
-                raise ValueError("FIND_NODE sender NodeID does not match TLS client certificate")
-            if verbose:
-                print(
-                    f"FIND_NODE от {find_request.sender_node_id.hex()[:12]}... "
-                    f"для {find_request.target_node_id.hex()[:12]}..."
+            now = time.monotonic()
+            while recent_request_times and recent_request_times[0] <= now - 1.0:
+                recent_request_times.popleft()
+            if len(recent_request_times) >= max_rpc_requests_per_second:
+                raise ConnectionError(
+                    f"Превышен лимит {max_rpc_requests_per_second} RPC в секунду на соединение"
                 )
-            if find_request.sender_listen_port is not None and find_request.sender_node_id != identity.node_id:
-                remote_host = peer[0] if isinstance(peer, tuple) else ""
-                if remote_host:
-                    sender_contact = Contact(
-                        find_request.sender_node_id,
-                        (remote_host, find_request.sender_listen_port),
+            recent_request_times.append(now)
+            if session_id is None:
+                session_id = envelope.session_id
+            request = envelope.frame
+            if request.message_type == MessageType.PING:
+                if verbose:
+                    print(
+                        f"Получен PING от {peer}: {request.payload.decode('utf-8', errors='replace')}"
                     )
-                    await routing_table.add_contact_with_probe(
-                        sender_contact,
-                        lambda contact: _ping_contact(contact, identity),
-                        now=time.monotonic(),
-                    )
-            candidate_by_id = {
-                contact.node_id: contact
-                for contact in routing_table.closest(find_request.target_node_id)
-            }
-            candidate_by_id[identity.node_id] = Contact(identity.node_id, advertised_address)
-            closest_contacts = sorted(
-                candidate_by_id.values(),
-                key=lambda contact: xor_distance(contact.node_id, find_request.target_node_id),
-            )[: routing_table.k]
-            find_response = FindNodeResponse(
-                responder_node_id=identity.node_id,
-                responder_public_key=identity.public_key_bytes,
-                contacts=tuple(closest_contacts),
-            )
-            response = Frame(
-                PROTOCOL_VERSION,
-                MessageType.FIND_NODE_RESPONSE,
-                0,
-                request.request_id,
-                find_response.to_payload(),
-            )
-        elif request.message_type == MessageType.STORE_REQUEST:
-            record = NodeRecord.from_payload(request.payload)
-            if record.node_id != authenticated_peer_id:
-                raise ValueError("STORE owner NodeID does not match TLS client certificate")
-            store = record_store if record_store is not None else DHTStore()
-            decision = store.put(record)
-            if verbose:
-                print(
-                    f"STORE от {record.node_id.hex()[:12]}...: "
-                    f"{'принята' if decision.accepted else 'отклонена'}, "
-                    f"sequence={record.sequence_number}"
+                response = Frame(
+                    PROTOCOL_VERSION,
+                    MessageType.PONG,
+                    0,
+                    request.request_id,
+                    b"PONG: " + request.payload,
                 )
-            result = StoreResponse(
-                decision.accepted,
-                decision.highest_sequence,
-                decision.reason,
-            )
-            response = Frame(
-                PROTOCOL_VERSION,
-                MessageType.STORE_RESPONSE,
-                0,
-                request.request_id,
-                result.to_payload(),
-            )
-        elif request.message_type == MessageType.FIND_VALUE_REQUEST:
-            find_request = FindValueRequest.from_payload(request.payload)
-            if find_request.sender_node_id != authenticated_peer_id:
-                raise ValueError("FIND_VALUE sender NodeID does not match TLS client certificate")
-            if find_request.sender_listen_port is not None and find_request.sender_node_id != identity.node_id:
-                remote_host = peer[0] if isinstance(peer, tuple) else ""
-                if remote_host:
-                    sender_contact = Contact(
-                        find_request.sender_node_id,
-                        (remote_host, find_request.sender_listen_port),
+            elif request.message_type == MessageType.FIND_NODE_REQUEST:
+                find_request = FindNodeRequest.from_payload(request.payload)
+                if find_request.sender_node_id != authenticated_peer_id:
+                    raise ValueError(
+                        "FIND_NODE sender NodeID does not match TLS client certificate"
                     )
-                    await routing_table.add_contact_with_probe(
-                        sender_contact,
-                        lambda contact: _ping_contact(contact, identity),
-                        now=time.monotonic(),
+                if verbose:
+                    print(
+                        f"FIND_NODE от {find_request.sender_node_id.hex()[:12]}... "
+                        f"для {find_request.target_node_id.hex()[:12]}..."
                     )
-            store = record_store if record_store is not None else DHTStore()
-            record = store.get(find_request.dht_key)
-            contacts_by_id = {
-                contact.node_id: contact
-                for contact in routing_table.closest(find_request.dht_key)
-            }
-            contacts_by_id[identity.node_id] = Contact(identity.node_id, advertised_address)
-            contacts = tuple(sorted(
-                contacts_by_id.values(),
-                key=lambda contact: xor_distance(contact.node_id, find_request.dht_key),
-            )[:routing_table.k])
-            result = FindValueResponse(
-                identity.node_id,
-                identity.public_key_bytes,
-                find_request.dht_key,
-                record,
-                () if record is not None else contacts,
-            )
-            if verbose:
-                print(
-                    f"FIND_VALUE от {find_request.sender_node_id.hex()[:12]}...: "
-                    f"{'значение найдено' if record else 'возвращены ближайшие контакты'}"
+                if (
+                    find_request.sender_listen_port is not None
+                    and find_request.sender_node_id != identity.node_id
+                ):
+                    remote_host = peer[0] if isinstance(peer, tuple) else ""
+                    if remote_host:
+                        sender_contact = Contact(
+                            find_request.sender_node_id,
+                            (remote_host, find_request.sender_listen_port),
+                        )
+                        await routing_table.add_contact_with_probe(
+                            sender_contact,
+                            lambda contact: _ping_contact(contact, identity),
+                            now=time.monotonic(),
+                        )
+                candidate_by_id = {
+                    contact.node_id: contact
+                    for contact in routing_table.closest(find_request.target_node_id)
+                }
+                candidate_by_id[identity.node_id] = Contact(identity.node_id, advertised_address)
+                closest_contacts = sorted(
+                    candidate_by_id.values(),
+                    key=lambda contact: xor_distance(contact.node_id, find_request.target_node_id),
+                )[: routing_table.k]
+                find_response = FindNodeResponse(
+                    responder_node_id=identity.node_id,
+                    responder_public_key=identity.public_key_bytes,
+                    contacts=tuple(closest_contacts),
                 )
-            response = Frame(
-                PROTOCOL_VERSION,
-                MessageType.FIND_VALUE_RESPONSE,
-                0,
-                request.request_id,
-                result.to_payload(),
+                response = Frame(
+                    PROTOCOL_VERSION,
+                    MessageType.FIND_NODE_RESPONSE,
+                    0,
+                    request.request_id,
+                    find_response.to_payload(),
+                )
+            elif request.message_type == MessageType.STORE_REQUEST:
+                record = NodeRecord.from_payload(request.payload)
+                if record.node_id != authenticated_peer_id:
+                    raise ValueError("STORE owner NodeID does not match TLS client certificate")
+                store = record_store if record_store is not None else DHTStore()
+                decision = store.put_request(
+                    record,
+                    authenticated_peer_id=authenticated_peer_id,
+                    request_id=request.request_id,
+                )
+                if verbose:
+                    print(
+                        f"STORE от {record.node_id.hex()[:12]}...: "
+                        f"{'принята' if decision.accepted else 'отклонена'}, "
+                        f"sequence={record.sequence_number}"
+                    )
+                result = StoreResponse(
+                    decision.accepted,
+                    decision.highest_sequence,
+                    decision.reason,
+                )
+                response = Frame(
+                    PROTOCOL_VERSION,
+                    MessageType.STORE_RESPONSE,
+                    0,
+                    request.request_id,
+                    result.to_payload(),
+                )
+            elif request.message_type == MessageType.FIND_VALUE_REQUEST:
+                find_request = FindValueRequest.from_payload(request.payload)
+                if find_request.sender_node_id != authenticated_peer_id:
+                    raise ValueError(
+                        "FIND_VALUE sender NodeID does not match TLS client certificate"
+                    )
+                if (
+                    find_request.sender_listen_port is not None
+                    and find_request.sender_node_id != identity.node_id
+                ):
+                    remote_host = peer[0] if isinstance(peer, tuple) else ""
+                    if remote_host:
+                        sender_contact = Contact(
+                            find_request.sender_node_id,
+                            (remote_host, find_request.sender_listen_port),
+                        )
+                        await routing_table.add_contact_with_probe(
+                            sender_contact,
+                            lambda contact: _ping_contact(contact, identity),
+                            now=time.monotonic(),
+                        )
+                store = record_store if record_store is not None else DHTStore()
+                record = store.get(find_request.dht_key)
+                contacts_by_id = {
+                    contact.node_id: contact
+                    for contact in routing_table.closest(find_request.dht_key)
+                }
+                contacts_by_id[identity.node_id] = Contact(identity.node_id, advertised_address)
+                contacts = tuple(
+                    sorted(
+                        contacts_by_id.values(),
+                        key=lambda contact: xor_distance(contact.node_id, find_request.dht_key),
+                    )[: routing_table.k]
+                )
+                result = FindValueResponse(
+                    identity.node_id,
+                    identity.public_key_bytes,
+                    find_request.dht_key,
+                    record,
+                    () if record is not None else contacts,
+                )
+                if verbose:
+                    print(
+                        f"FIND_VALUE от {find_request.sender_node_id.hex()[:12]}...: "
+                        f"{'значение найдено' if record else 'возвращены ближайшие контакты'}"
+                    )
+                response = Frame(
+                    PROTOCOL_VERSION,
+                    MessageType.FIND_VALUE_RESPONSE,
+                    0,
+                    request.request_id,
+                    result.to_payload(),
+                )
+            else:
+                response = Frame(
+                    PROTOCOL_VERSION,
+                    MessageType.ERROR,
+                    0,
+                    request.request_id,
+                    b"Unsupported message type",
+                )
+            await write_secure_frame(
+                writer,
+                response,
+                session_id=envelope.session_id,
+                counter=envelope.counter + 1,
             )
-        else:
-            response = Frame(
-                PROTOCOL_VERSION,
-                MessageType.ERROR,
-                0,
-                request.request_id,
-                b"Unsupported message type",
-            )
-        await write_secure_frame(
-            writer,
-            response,
-            session_id=envelope.session_id,
-            counter=envelope.counter + 1,
-        )
+            expected_counter += 1
     except (PeerClosed, ConnectionError, TimeoutError, ValueError, OSError) as exc:
         if verbose:
             print(f"Соединение с {peer} завершено: {exc}")
@@ -206,6 +248,7 @@ async def _create_peer_server(host: str, port: int, state_dir: str):
     identity = NodeIdentity.load_or_create(state_dir)
     routing_table = RoutingTable(identity.node_id)
     record_store = DHTStore(Path(state_dir) / "dht_records.json")
+    persistent_replay_guard = PersistentReplayGuard(Path(state_dir) / "replay_requests.sqlite3")
 
     async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         local_port = writer.get_extra_info("sockname")[1]
@@ -216,6 +259,7 @@ async def _create_peer_server(host: str, port: int, state_dir: str):
             routing_table,
             (host, local_port),
             record_store,
+            persistent_replay_guard=persistent_replay_guard,
         )
 
     server = await start_tls_server(handle_client, host, port, identity)
@@ -255,11 +299,15 @@ def _print_lookup(result, self_lookup: bool = False) -> None:
         print(f"  Итерация {index}: {', '.join(node_ids) if node_ids else 'ответов нет'}")
     if result.found is None:
         if self_lookup:
-            print("Bootstrap/self-lookup завершён; собственный NodeID не ожидается как удалённый ответивший узел.")
+            print(
+                "Bootstrap/self-lookup завершён; собственный NodeID не ожидается как удалённый ответивший узел."
+            )
         else:
             print("Результат: целевой узел не найден")
     else:
-        print(f"Результат: узел найден по адресу {result.found.address[0]}:{result.found.address[1]}")
+        print(
+            f"Результат: узел найден по адресу {result.found.address[0]}:{result.found.address[1]}"
+        )
     print(f"Время поиска: {result.duration_ms:.2f} мс")
     for error in result.errors:
         print(f"Ошибка узла: {error}")
@@ -286,10 +334,7 @@ async def run_node(
                 await request_ping(bootstrap_host, bootstrap_port, identity)
                 print(f"Bootstrap PING успешен: {bootstrap_host}:{bootstrap_port}")
             except (OSError, ConnectionError, TimeoutError, ValueError) as exc:
-                print(
-                    f"Bootstrap PING не прошёл: "
-                    f"{bootstrap_host}:{bootstrap_port}: {exc}"
-                )
+                print(f"Bootstrap PING не прошёл: {bootstrap_host}:{bootstrap_port}: {exc}")
         target_node_id = identity.node_id
         if lookup_target_hex is not None:
             try:
@@ -333,6 +378,27 @@ async def run_ping(host: str, port: int, message: str, state_dir: str) -> None:
     print(f"Ответ узла: PONG: {message}")
 
 
+async def run_session_ping(
+    host: str,
+    port: int,
+    count: int,
+    message: str,
+    state_dir: str,
+) -> None:
+    """Demonstrate multiple PING RPCs over one authenticated TCP/TLS session."""
+    if count < 1:
+        raise ValueError("Число запросов должно быть не меньше 1")
+    identity = NodeIdentity.load_or_create(state_dir)
+    async with await PersistentRPCConnection.connect(host, port, identity) as connection:
+        for index in range(1, count + 1):
+            request_payload = f"{message} #{index}".encode("utf-8")
+            response = await connection.request(MessageType.PING, request_payload)
+            if response.message_type != MessageType.PONG:
+                raise ValueError(f"Ожидался PONG, получен тип {response.message_type}")
+            print(f"Ответ {index}: {response.payload.decode('utf-8', errors='replace')}")
+    print(f"Завершено RPC: {count}; TCP/TLS-соединение использовалось одно.")
+
+
 async def _ping_contact(contact: Contact, identity: NodeIdentity) -> bool:
     """Check contact reachability before the routing table evicts an old peer."""
     try:
@@ -348,9 +414,7 @@ async def _ping_contact(contact: Contact, identity: NodeIdentity) -> bool:
         return False
 
 
-async def run_find_node(
-    host: str, port: int, target_hex: str, state_dir: str
-) -> None:
+async def run_find_node(host: str, port: int, target_hex: str, state_dir: str) -> None:
     try:
         target_node_id = bytes.fromhex(target_hex)
     except ValueError as exc:
@@ -461,7 +525,10 @@ def main() -> None:
     node_parser.add_argument("--port", type=int, default=9000)
     node_parser.add_argument("--state-dir", default=".state/node")
     node_parser.add_argument(
-        "--bootstrap", action="append", default=[], metavar="HOST:PORT",
+        "--bootstrap",
+        action="append",
+        default=[],
+        metavar="HOST:PORT",
         help="адрес известного узла; параметр можно повторить",
     )
     node_parser.add_argument(
@@ -478,6 +545,15 @@ def main() -> None:
     ping_parser.add_argument("--port", type=int, default=9000)
     ping_parser.add_argument("--message", default="Привет, P2P!")
     ping_parser.add_argument("--state-dir", default=".state/ping-client")
+
+    session_ping_parser = subparsers.add_parser(
+        "session-ping", help="отправить несколько PING RPC по одному соединению"
+    )
+    session_ping_parser.add_argument("--host", default="127.0.0.1")
+    session_ping_parser.add_argument("--port", type=int, default=9000)
+    session_ping_parser.add_argument("--count", type=int, default=3)
+    session_ping_parser.add_argument("--message", default="Проверка длительного соединения")
+    session_ping_parser.add_argument("--state-dir", default=".state/session-client")
 
     identity_parser = subparsers.add_parser(
         "identity", help="создать или показать постоянную идентичность узла"
@@ -534,12 +610,28 @@ def main() -> None:
         elif args.command == "find-node":
             asyncio.run(run_find_node(args.host, args.port, args.target, args.state_dir))
         elif args.command == "publish-record":
-            asyncio.run(run_publish_record(
-                args.state_dir, args.listen_host, args.listen_port, args.bootstrap,
-                args.sequence, args.ttl,
-            ))
+            asyncio.run(
+                run_publish_record(
+                    args.state_dir,
+                    args.listen_host,
+                    args.listen_port,
+                    args.bootstrap,
+                    args.sequence,
+                    args.ttl,
+                )
+            )
         elif args.command == "find-value":
             asyncio.run(run_find_value(args.node_id, args.state_dir, args.bootstrap))
+        elif args.command == "session-ping":
+            asyncio.run(
+                run_session_ping(
+                    args.host,
+                    args.port,
+                    args.count,
+                    args.message,
+                    args.state_dir,
+                )
+            )
         else:
             asyncio.run(run_ping(args.host, args.port, args.message, args.state_dir))
     except KeyboardInterrupt:

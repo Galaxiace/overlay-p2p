@@ -155,11 +155,7 @@ class RoutingTable:
 
     def snapshot(self) -> dict[int, tuple[Contact, ...]]:
         """Return only nonempty buckets for diagnostics and later metrics."""
-        return {
-            index: tuple(bucket)
-            for index, bucket in enumerate(self._buckets)
-            if bucket
-        }
+        return {index: tuple(bucket) for index, bucket in enumerate(self._buckets) if bucket}
 
     def export_json(self, path: str | Path) -> Path:
         """Write the current routing table, including bucket membership, as JSON."""

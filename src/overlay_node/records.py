@@ -26,7 +26,9 @@ class RecordError(ValueError):
 
 
 def _canonical_json(data: dict) -> bytes:
-    return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+    return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode(
+        "ascii"
+    )
 
 
 def node_record_key(node_id: bytes) -> bytes:

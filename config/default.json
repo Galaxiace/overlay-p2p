@@ -4,6 +4,8 @@
   "max_frame_payload": 65536,
   "frame_timeout_seconds": 10,
   "rpc_timeout_seconds": 5,
+  "session_idle_timeout_seconds": 60,
+  "max_rpc_requests_per_connection_per_second": 100,
   "ping_timeout_seconds": 3,
   "probe_timeout_seconds": 2,
   "k_bucket_size": 3,
@@ -20,5 +22,8 @@
   "degradation_error_threshold": 3,
   "max_record_bytes": 4096,
   "max_node_addresses": 8,
-  "max_file_bytes": 10485760
+  "max_file_bytes": 10485760,
+  "file_transfer_enabled": false,
+  "file_transfer_chunk_size": 16384,
+  "file_transfer_max_file_bytes": 10485760
 }

@@ -1,9 +1,12 @@
 import asyncio
+from types import SimpleNamespace
+
+import overlay_node.lookup as lookup_module
 
 from overlay_node.demo import _handle_client
 from overlay_node.identity import NodeIdentity
 from overlay_node.lookup import iterative_find_node
-from overlay_node.routing import RoutingTable
+from overlay_node.routing import Contact, RoutingTable
 from overlay_node.rpc import request_ping
 from overlay_node.secure_session import start_tls_server
 
@@ -50,6 +53,9 @@ def test_iterative_lookup_finds_target_through_intermediate_peer(tmp_path):
 
             # The requester starts with an empty table and discovers the seed
             # by asking the middle peer first.
+            assert seed_id.node_id not in {
+                contact.node_id for contact in request_table.closest(seed_id.node_id)
+            }
             result = await iterative_find_node(
                 target_node_id=seed_id.node_id,
                 identity=request_id,
@@ -63,10 +69,70 @@ def test_iterative_lookup_finds_target_through_intermediate_peer(tmp_path):
             assert result.rpc_count >= 2
             assert middle_id.node_id.hex() in result.queried_node_ids
             assert seed_id.node_id.hex() in result.queried_node_ids
+            assert result.iterations[0] == (middle_id.node_id.hex(),)
+            assert result.iterations[1] == (seed_id.node_id.hex(),)
         finally:
             for _identity, _table, server, _port in peers:
                 server.close()
                 await server.wait_closed()
+
+    asyncio.run(scenario())
+
+
+def test_lookup_drops_unreachable_shortlist_contacts_and_reaches_farther_peer(
+    tmp_path, monkeypatch
+):
+    async def scenario():
+        requester = NodeIdentity.load_or_create(tmp_path / "requester")
+        target = NodeIdentity.load_or_create(tmp_path / "target")
+        candidates = [
+            NodeIdentity.load_or_create(tmp_path / f"candidate-{index}") for index in range(5)
+        ]
+        ordered = sorted(
+            candidates,
+            key=lambda item: (
+                int.from_bytes(item.node_id, "big") ^ int.from_bytes(target.node_id, "big")
+            ),
+        )
+        dead = ordered[:4]
+        intermediate = ordered[4]
+        table = RoutingTable(requester.node_id, k=5)
+        contacts = {
+            item.node_id: (item, ("127.0.0.1", 10000 + index))
+            for index, item in enumerate(candidates)
+        }
+        for item, address in contacts.values():
+            table.add_contact(Contact(item.node_id, address))
+
+        target_contact = Contact(target.node_id, ("127.0.0.1", 11000))
+        attempted = []
+
+        async def fake_find_node(_host, _port, _identity, _target, *, expected_node_id, **_kwargs):
+            attempted.append(expected_node_id)
+            if expected_node_id in {item.node_id for item in dead}:
+                raise ConnectionError("peer is offline")
+            if expected_node_id == intermediate.node_id:
+                return SimpleNamespace(
+                    responder_node_id=intermediate.node_id,
+                    contacts=(target_contact,),
+                )
+            if expected_node_id == target.node_id:
+                return SimpleNamespace(responder_node_id=target.node_id, contacts=())
+            raise AssertionError("unexpected candidate")
+
+        monkeypatch.setattr(lookup_module, "request_find_node", fake_find_node)
+        result = await lookup_module.iterative_find_node(
+            target_node_id=target.node_id,
+            identity=requester,
+            routing_table=table,
+        )
+
+        assert result.found is not None
+        assert result.found.node_id == target.node_id
+        assert attempted[:4] == [item.node_id for item in dead]
+        assert attempted[-2:] == [intermediate.node_id, target.node_id]
+        remaining_ids = {contact.node_id for contact in table.closest(target.node_id)}
+        assert not remaining_ids.intersection(item.node_id for item in dead)
 
     asyncio.run(scenario())
 

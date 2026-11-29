@@ -103,7 +103,9 @@ def test_closest_peers_are_sorted_by_xor_distance():
         table.add_contact(Contact(node_id(number), ("127.0.0.1", 9000 + number)))
 
     assert [c.node_id for c in table.closest(node_id(2), count=3)] == [
-        node_id(2), node_id(3), node_id(1)
+        node_id(2),
+        node_id(3),
+        node_id(1),
     ]
 
 

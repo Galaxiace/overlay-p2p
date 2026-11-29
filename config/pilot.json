@@ -1,6 +1,8 @@
 {
   "frame_timeout_seconds": 15,
   "rpc_timeout_seconds": 8,
+  "session_idle_timeout_seconds": 60,
+  "max_rpc_requests_per_connection_per_second": 100,
   "ping_timeout_seconds": 5,
   "probe_timeout_seconds": 3
 }

@@ -58,9 +58,7 @@ def test_replicated_record_is_found_after_one_holder_stops(tmp_path):
 
             # Each node learns the other active peers via bootstrap requests.
             for peer in peers:
-                other_addresses = tuple(
-                    item["address"] for item in peers if item is not peer
-                )
+                other_addresses = tuple(item["address"] for item in peers if item is not peer)
                 await iterative_find_node(
                     target_node_id=peer["identity"].node_id,
                     identity=peer["identity"],
@@ -107,7 +105,8 @@ def test_replicated_record_is_found_after_one_holder_stops(tmp_path):
             assert rollback_response.highest_sequence == 1
 
             non_holder = next(
-                peer for peer in peers
+                peer
+                for peer in peers
                 if peer["identity"].node_id.hex() not in published.acknowledged_node_ids
             )
             failed_holder_id = current_holder_id

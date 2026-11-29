@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 
 from overlay_node.config import CONFIG
@@ -25,6 +26,88 @@ from overlay_node.transport.frame import Frame, PROTOCOL_VERSION
 
 RPC_TIMEOUT_SECONDS = CONFIG["rpc_timeout_seconds"]
 PING_TIMEOUT_SECONDS = CONFIG["ping_timeout_seconds"]
+
+
+class PersistentRPCConnection:
+    """Authenticated TLS connection that can carry multiple sequential RPCs.
+
+    The object keeps one TLS session and advances a counter for each request.
+    Its lock keeps request/response pairs ordered on the shared TCP stream.
+    """
+
+    def __init__(self, reader, writer, peer_id: bytes, timeout: float) -> None:
+        self.reader = reader
+        self.writer = writer
+        self.peer_id = peer_id
+        self.timeout = timeout
+        self.session_id = new_session_id()
+        self._next_counter = 0
+        self._lock = asyncio.Lock()
+        self._closed = False
+
+    @classmethod
+    async def connect(
+        cls,
+        host: str,
+        port: int,
+        identity: NodeIdentity,
+        expected_node_id: bytes | None = None,
+        timeout: float = RPC_TIMEOUT_SECONDS,
+    ) -> "PersistentRPCConnection":
+        reader, writer, peer_id = await open_tls_connection(
+            host, port, identity, expected_node_id=expected_node_id, timeout=timeout
+        )
+        return cls(reader, writer, peer_id, timeout)
+
+    async def request(self, message_type: int, payload: bytes) -> Frame:
+        """Send one request and return its matching response on this connection."""
+        async with self._lock:
+            if self._closed:
+                raise ConnectionError("Persistent RPC connection is closed")
+            request_id = uuid.uuid4().bytes
+            counter = self._next_counter
+            request = Frame(PROTOCOL_VERSION, message_type, 0, request_id, payload)
+            try:
+                await write_secure_frame(
+                    self.writer,
+                    request,
+                    self.session_id,
+                    counter,
+                    timeout=self.timeout,
+                )
+                response = (
+                    await read_secure_frame(
+                        self.reader,
+                        self.peer_id,
+                        None,
+                        expected_session_id=self.session_id,
+                        expected_counter=counter + 1,
+                        timeout=self.timeout,
+                    )
+                ).frame
+                if response.request_id != request_id:
+                    raise ValueError("Ответ содержит другой request_id")
+                self._next_counter += 1
+                return response
+            except BaseException:
+                await self.close()
+                raise
+
+    async def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        self.writer.close()
+        try:
+            await self.writer.wait_closed()
+        except (ConnectionError, OSError):
+            pass
+
+    async def __aenter__(self) -> "PersistentRPCConnection":
+        return self
+
+    async def __aexit__(self, _exc_type, _exc, _traceback) -> None:
+        await self.close()
 
 
 async def request_ping(
@@ -57,9 +140,7 @@ async def request_ping(
         if response.request_id != request_id:
             raise ValueError("Ответ PONG содержит другой request_id")
         if response.message_type != MessageType.PONG:
-            raise ValueError(
-                f"Ожидался PONG, получен тип {response.message_type}"
-            )
+            raise ValueError(f"Ожидался PONG, получен тип {response.message_type}")
     finally:
         writer.close()
         await writer.wait_closed()
@@ -106,9 +187,7 @@ async def request_find_node(
                 f"Узел отклонил запрос: {response.payload.decode('utf-8', errors='replace')}"
             )
         if response.message_type != MessageType.FIND_NODE_RESPONSE:
-            raise ValueError(
-                f"Ожидался FIND_NODE_RESPONSE, получен тип {response.message_type}"
-            )
+            raise ValueError(f"Ожидался FIND_NODE_RESPONSE, получен тип {response.message_type}")
         result = FindNodeResponse.from_payload(response.payload)
         if result.responder_node_id != peer_id:
             raise ValueError("FIND_NODE responder NodeID does not match its TLS certificate")
@@ -203,9 +282,7 @@ async def request_find_value(
         if response.message_type == MessageType.ERROR:
             raise ValueError(response.payload.decode("utf-8", errors="replace"))
         if response.message_type != MessageType.FIND_VALUE_RESPONSE:
-            raise ValueError(
-                f"Ожидался FIND_VALUE_RESPONSE, получен тип {response.message_type}"
-            )
+            raise ValueError(f"Ожидался FIND_VALUE_RESPONSE, получен тип {response.message_type}")
         result = FindValueResponse.from_payload(response.payload)
         if result.responder_node_id != peer_id:
             raise ValueError("FIND_VALUE responder NodeID does not match its TLS certificate")

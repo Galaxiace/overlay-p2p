@@ -3,6 +3,7 @@
 Формат заголовка из ТЗ (24 байта, сетевой порядок байтов):
 version:1 | type:1 | flags:2 | request_id:16 | payload_length:4
 """
+
 from __future__ import annotations
 
 import struct
@@ -77,7 +78,9 @@ class FrameDecoder:
         frames: list[Frame] = []
 
         while len(self._buffer) >= HEADER_SIZE:
-            version, message_type, flags, request_id, payload_length = HEADER.unpack_from(self._buffer)
+            version, message_type, flags, request_id, payload_length = HEADER.unpack_from(
+                self._buffer
+            )
             # Проверяем длину до ожидания или копирования payload.
             if payload_length > self._max_payload:
                 self._buffer.clear()

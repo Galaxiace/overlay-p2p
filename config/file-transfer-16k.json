@@ -1,0 +1,5 @@
+{
+  "file_transfer_enabled": true,
+  "file_transfer_chunk_size": 16384,
+  "file_transfer_max_file_bytes": 10485760
+}

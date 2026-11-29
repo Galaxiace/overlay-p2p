@@ -74,12 +74,14 @@ class FindNodeRequest:
         return cls(identity.node_id, identity.public_key_bytes, target_node_id, sender_listen_port)
 
     def to_payload(self) -> bytes:
-        return _encode_json({
-            "sender_node_id": self.sender_node_id.hex(),
-            "sender_public_key": self.sender_public_key.hex(),
-            "sender_listen_port": self.sender_listen_port,
-            "target_node_id": self.target_node_id.hex(),
-        })
+        return _encode_json(
+            {
+                "sender_node_id": self.sender_node_id.hex(),
+                "sender_public_key": self.sender_public_key.hex(),
+                "sender_listen_port": self.sender_listen_port,
+                "target_node_id": self.target_node_id.hex(),
+            }
+        )
 
     @classmethod
     def from_payload(cls, payload: bytes) -> "FindNodeRequest":
@@ -108,18 +110,20 @@ class FindNodeResponse:
             raise ValueError("responder_node_id не соответствует responder_public_key")
 
     def to_payload(self) -> bytes:
-        return _encode_json({
-            "responder_node_id": self.responder_node_id.hex(),
-            "responder_public_key": self.responder_public_key.hex(),
-            "contacts": [
-                {
-                    "node_id": contact.node_id.hex(),
-                    "host": contact.address[0],
-                    "port": contact.address[1],
-                }
-                for contact in self.contacts
-            ],
-        })
+        return _encode_json(
+            {
+                "responder_node_id": self.responder_node_id.hex(),
+                "responder_public_key": self.responder_public_key.hex(),
+                "contacts": [
+                    {
+                        "node_id": contact.node_id.hex(),
+                        "host": contact.address[0],
+                        "port": contact.address[1],
+                    }
+                    for contact in self.contacts
+                ],
+            }
+        )
 
     @classmethod
     def from_payload(cls, payload: bytes) -> "FindNodeResponse":
@@ -155,11 +159,13 @@ class StoreResponse:
     reason: str = ""
 
     def to_payload(self) -> bytes:
-        return _encode_json({
-            "accepted": self.accepted,
-            "highest_sequence": self.highest_sequence,
-            "reason": self.reason,
-        })
+        return _encode_json(
+            {
+                "accepted": self.accepted,
+                "highest_sequence": self.highest_sequence,
+                "reason": self.reason,
+            }
+        )
 
     @classmethod
     def from_payload(cls, payload: bytes) -> "StoreResponse":
@@ -198,12 +204,14 @@ class FindValueRequest:
         return cls(identity.node_id, identity.public_key_bytes, dht_key, sender_listen_port)
 
     def to_payload(self) -> bytes:
-        return _encode_json({
-            "dht_key": self.dht_key.hex(),
-            "sender_listen_port": self.sender_listen_port,
-            "sender_node_id": self.sender_node_id.hex(),
-            "sender_public_key": self.sender_public_key.hex(),
-        })
+        return _encode_json(
+            {
+                "dht_key": self.dht_key.hex(),
+                "sender_listen_port": self.sender_listen_port,
+                "sender_node_id": self.sender_node_id.hex(),
+                "sender_public_key": self.sender_public_key.hex(),
+            }
+        )
 
     @classmethod
     def from_payload(cls, payload: bytes) -> "FindValueRequest":
@@ -238,16 +246,18 @@ class FindValueResponse:
             raise ValueError("NodeRecord не соответствует искомому DHT key")
 
     def to_payload(self) -> bytes:
-        return _encode_json({
-            "contacts": [
-                {"node_id": c.node_id.hex(), "host": c.address[0], "port": c.address[1]}
-                for c in self.contacts
-            ],
-            "dht_key": self.dht_key.hex(),
-            "record": self.record.to_payload().decode("ascii") if self.record else None,
-            "responder_node_id": self.responder_node_id.hex(),
-            "responder_public_key": self.responder_public_key.hex(),
-        })
+        return _encode_json(
+            {
+                "contacts": [
+                    {"node_id": c.node_id.hex(), "host": c.address[0], "port": c.address[1]}
+                    for c in self.contacts
+                ],
+                "dht_key": self.dht_key.hex(),
+                "record": self.record.to_payload().decode("ascii") if self.record else None,
+                "responder_node_id": self.responder_node_id.hex(),
+                "responder_public_key": self.responder_public_key.hex(),
+            }
+        )
 
     @classmethod
     def from_payload(cls, payload: bytes) -> "FindValueResponse":
