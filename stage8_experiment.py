@@ -40,10 +40,11 @@ def _code_fingerprint(project_root: Path) -> str:
     paths = sorted((project_root / "src").rglob("*.py"))
     paths += sorted((project_root / "tests").rglob("*.py"))
     paths += sorted(project_root.glob("*.py"))
+    paths += sorted((project_root / "config").glob("*.json"))
     for path in paths:
         digest.update(path.relative_to(project_root).as_posix().encode("utf-8"))
         digest.update(b"\0")
-        digest.update(path.read_bytes())
+        digest.update(path.read_bytes().replace(b"\r\n", b"\n"))
         digest.update(b"\0")
     return digest.hexdigest()
 
@@ -66,6 +67,8 @@ def _write_manifest(
 ) -> dict:
     config_path = project_root / "config" / "default.json"
     config_data = json.loads(config_path.read_text(encoding="utf-8"))
+    if __import__("scale_experiment").NODE_COUNT != 15:
+        raise ValueError("Stage 8 requires OVERLAY_N=15")
     manifest = {
         "experiment": "stage8_repeated_overlay_and_tunnel_measurements",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),

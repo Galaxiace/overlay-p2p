@@ -207,7 +207,7 @@ async def _handle_client(
                     identity.public_key_bytes,
                     find_request.dht_key,
                     record,
-                    () if record is not None else contacts,
+                    contacts,
                 )
                 if verbose:
                     print(
@@ -265,6 +265,7 @@ async def _create_peer_server(host: str, port: int, state_dir: str):
     server = await start_tls_server(handle_client, host, port, identity)
     addresses = ", ".join(str(sock.getsockname()) for sock in server.sockets or [])
     actual_port = server.sockets[0].getsockname()[1]
+    server.record_store = record_store
     return server, identity, routing_table, addresses, actual_port
 
 
@@ -320,6 +321,7 @@ async def run_node(
     bootstrap_values: list[str],
     lookup_target_hex: str | None,
     routing_export: str | None,
+    advertise: bool = False,
 ) -> None:
     server, identity, routing_table, addresses, actual_port = await _create_peer_server(
         host, port, state_dir
@@ -364,11 +366,36 @@ async def run_node(
             f"заполнено bucket: {len(routing_table.snapshot())})"
         )
 
+    async def maintenance():
+        interval = min(CONFIG["republish_interval_seconds"], DEFAULT_TTL_SECONDS / 2)
+        store = server.record_store
+        loop = asyncio.get_running_loop()
+        while True:
+            deadline = loop.time() + interval
+            store.cleanup()
+            if advertise:
+                seq = (store.highest_sequence(node_record_key(identity.node_id)) or 0) + 1
+                record = NodeRecord.create(identity, ((host, actual_port),), seq)
+                store.put(record)
+                result = await replicate_record(
+                    record,
+                    identity,
+                    routing_table,
+                    store,
+                    (host, actual_port),
+                    listen_port=actual_port,
+                )
+                print("REPUBLISH", seq, len(result.acknowledged_node_ids))
+            await asyncio.sleep(max(0, deadline - loop.time()))
+
+    task = asyncio.create_task(maintenance())
     save_routing_table()
     try:
         async with server:
             await server.serve_forever()
     finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
         save_routing_table()
 
 
@@ -521,6 +548,7 @@ def main() -> None:
     node_parser = subparsers.add_parser(
         "node", help="запустить узел и присоединить его к bootstrap-соседям"
     )
+    node_parser.add_argument("--advertise", action="store_true")
     node_parser.add_argument("--host", default="127.0.0.1")
     node_parser.add_argument("--port", type=int, default=9000)
     node_parser.add_argument("--state-dir", default=".state/node")
@@ -605,6 +633,7 @@ def main() -> None:
                     args.bootstrap,
                     args.lookup_target,
                     args.routing_export,
+                    args.advertise,
                 )
             )
         elif args.command == "find-node":

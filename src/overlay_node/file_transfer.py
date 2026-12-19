@@ -9,7 +9,8 @@ import json
 import math
 import os
 import tempfile
-from dataclasses import dataclass, field
+import sqlite3
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -159,15 +160,6 @@ class BlockReceipt:
     file_sha256: str | None = None
 
 
-@dataclass
-class _IncomingTransfer:
-    block_count: int
-    file_size: int
-    chunk_size: int
-    file_sha256: bytes
-    chunks: dict[int, bytes] = field(default_factory=dict)
-
-
 class FileTransferReceiver:
     """Validate blocks, deduplicate indices, assemble and hash-check files."""
 
@@ -177,51 +169,84 @@ class FileTransferReceiver:
         self.max_file_size = max_file_size
         if max_file_size < 1:
             raise FileTransferError("max_file_size должен быть положительным")
-        self._incoming: dict[bytes, _IncomingTransfer] = {}
-        self.completed: dict[bytes, Path] = {}
+        self.completed = {}
+        self.bind(self.output_dir / ".blocks.sqlite3")
 
-    def receive_payload(self, _message_id: bytes, payload: bytes) -> BlockReceipt:
-        block = FileBlock.from_payload(payload, self.max_file_size)
-        if block.transfer_id in self.completed:
-            return BlockReceipt(
-                block.transfer_id,
-                block.index,
-                True,
-                True,
-                self.completed[block.transfer_id],
-                block.file_sha256.hex(),
+    def bind(self, path):
+        self.path = path
+        with sqlite3.connect(path) as db:
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS blocks(t BLOB,i INTEGER,source BLOB,payload BLOB,PRIMARY KEY(t,i))"
             )
-        transfer = self._incoming.get(block.transfer_id)
-        descriptor = (block.block_count, block.file_size, block.chunk_size, block.file_sha256)
-        if transfer is None:
-            transfer = _IncomingTransfer(*descriptor)
-            self._incoming[block.transfer_id] = transfer
-        elif (
-            transfer.block_count,
-            transfer.file_size,
-            transfer.chunk_size,
-            transfer.file_sha256,
-        ) != descriptor:
-            raise FileTransferError("Метаданные блоков одного файла различаются")
+            for (tid,) in db.execute("SELECT DISTINCT t FROM blocks"):
+                self.materialize(tid)
 
-        if block.index in transfer.chunks:
-            existing = transfer.chunks[block.index]
-            if existing != block.data:
-                raise FileTransferError("Повторный индекс блока содержит другие данные")
-            return BlockReceipt(block.transfer_id, block.index, True, False)
-        transfer.chunks[block.index] = block.data
-        if len(transfer.chunks) != transfer.block_count:
-            return BlockReceipt(block.transfer_id, block.index, False, False)
+    def stage(self, db, source, payload):
+        block = FileBlock.from_payload(payload, self.max_file_size)
+        row = db.execute(
+            "SELECT source,payload FROM blocks WHERE t=? LIMIT 1", (block.transfer_id,)
+        ).fetchone()
+        if row:
+            first = FileBlock.from_payload(row[1], self.max_file_size)
+            if row[0] != source or any(
+                getattr(first, k) != getattr(block, k)
+                for k in ("block_count", "file_size", "chunk_size", "file_sha256")
+            ):
+                raise FileTransferError("Конфликт владельца или метаданных")
+        old = db.execute(
+            "SELECT payload FROM blocks WHERE t=? AND i=?", (block.transfer_id, block.index)
+        ).fetchone()
+        if old and FileBlock.from_payload(old[0], self.max_file_size) != block:
+            raise FileTransferError("Конфликт блока")
+        if not old:
+            db.execute(
+                "INSERT INTO blocks VALUES(?,?,?,?)",
+                (block.transfer_id, block.index, source, block.to_payload()),
+            )
+        self.assemble(db, block.transfer_id)
+        return block, bool(old)
 
-        assembled = b"".join(transfer.chunks[index] for index in range(transfer.block_count))
-        if len(assembled) != transfer.file_size:
-            transfer.chunks.pop(block.index, None)
-            raise FileTransferError("Собранный файл имеет неверный размер")
-        digest = hashlib.sha256(assembled).digest()
-        if digest != transfer.file_sha256:
-            transfer.chunks.pop(block.index, None)
+    def assemble(self, db, tid):
+        count, raw = db.execute(
+            "SELECT count(*),min(payload) FROM blocks WHERE t=?", (tid,)
+        ).fetchone()
+        if not count:
+            return None
+        head = FileBlock.from_payload(raw, self.max_file_size)
+        if count != head.block_count:
+            return None
+        data = b"".join(
+            FileBlock.from_payload(payload, self.max_file_size).data
+            for (payload,) in db.execute("SELECT payload FROM blocks WHERE t=? ORDER BY i", (tid,))
+        )
+        if len(data) != head.file_size or hashlib.sha256(data).digest() != head.file_sha256:
             raise FileTransferError("SHA-256 собранного файла не совпадает")
-        destination = self.output_dir / f"{block.transfer_id.hex()}.bin"
+        return data
+
+    def receive_payload(self, _message_id, payload):
+        with sqlite3.connect(self.path) as db:
+            db.execute("BEGIN IMMEDIATE")
+            block, dup = self.stage(db, b"", payload)
+        self.materialize(block.transfer_id)
+        path = self.completed.get(block.transfer_id)
+        return BlockReceipt(
+            block.transfer_id,
+            block.index,
+            dup,
+            path is not None,
+            path,
+            block.file_sha256.hex() if path else None,
+        )
+
+    def materialize(self, tid):
+        with sqlite3.connect(self.path) as db:
+            assembled = self.assemble(db, tid)
+        if assembled is None:
+            return
+        destination = self.output_dir / f"{tid.hex()}.bin"
+        if destination.exists() and destination.read_bytes() == assembled:
+            self.completed[tid] = destination
+            return
         descriptor_fd, temporary_name = tempfile.mkstemp(prefix=".incoming-", dir=self.output_dir)
         try:
             with os.fdopen(descriptor_fd, "wb") as stream:
@@ -231,9 +256,7 @@ class FileTransferReceiver:
             os.replace(temporary_name, destination)
         finally:
             Path(temporary_name).unlink(missing_ok=True)
-        del self._incoming[block.transfer_id]
-        self.completed[block.transfer_id] = destination
-        return BlockReceipt(block.transfer_id, block.index, False, True, destination, digest.hex())
+        self.completed[tid] = destination
 
 
 def message_id_for(block: FileBlock) -> bytes:

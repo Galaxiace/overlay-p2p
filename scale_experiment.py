@@ -7,6 +7,8 @@ import asyncio
 import csv
 import json
 import random
+import shutil
+import os
 import sys
 import time
 from dataclasses import dataclass
@@ -27,9 +29,12 @@ from overlay_node.rpc import request_ping
 from tunnel_experiment import run_experiment as run_relay_failure_experiment
 
 
-NODE_COUNT = 15
+NODE_COUNT = int(os.getenv("OVERLAY_N", 15))
+if NODE_COUNT not in (15, 21):
+    raise ValueError("N=15 or 21")
+K = 4 if NODE_COUNT == 21 else 3
 LOOKUP_COUNT = 30
-SCHEMES = ("star", "ring")
+SCHEMES = ("star", "ring") + (("tree", "multi-seed") if NODE_COUNT == 21 else ())
 
 
 @dataclass
@@ -65,20 +70,37 @@ async def _restart_peer(peer: Peer, scheme: str) -> None:
     peer.server = await start_tls_server(handle, peer.address[0], peer.address[1], peer.identity)
 
 
-def _neighbors(scheme: str, index: int) -> set[int]:
-    if scheme == "star":
-        return {0} if index else set(range(1, NODE_COUNT))
-    if scheme == "ring":
-        return {(index - 1) % NODE_COUNT, (index + 1) % NODE_COUNT}
-    raise ValueError(f"Неизвестная схема: {scheme}")
+def graph(scheme):
+    cfg = json.loads((Path(__file__).parent / "config" / f"{scheme}-{NODE_COUNT}.json").read_text())
+    edges = cfg["neighbors"]
+    if (
+        len(edges) != NODE_COUNT
+        or cfg["k"] != K
+        or any(
+            not row or i in row or any(not 0 <= j < NODE_COUNT for j in row)
+            for i, row in enumerate(edges)
+        )
+    ):
+        raise ValueError("Invalid topology")
+    return edges
+
+
+def _neighbors(scheme, index):
+    return set(graph(scheme)[index])
 
 
 async def _start_network(root: Path, scheme: str) -> list[Peer]:
     peers: list[Peer] = []
     for index in range(NODE_COUNT):
         state_dir = root / scheme / f"node-{index:02d}"
+        state_dir.mkdir(parents=True, exist_ok=True)
+        key = "identity_ed25519.key"
+        common = root / "identities" / str(index)
+        NodeIdentity.load_or_create(common)
+        if not (state_dir / key).exists():
+            shutil.copy2(common / key, state_dir / key)
         identity = NodeIdentity.load_or_create(state_dir)
-        table = RoutingTable(identity.node_id, k=CONFIG["k_bucket_size"])
+        table = RoutingTable(identity.node_id, k=K)
         store = DHTStore(state_dir / "dht_records.json")
         replay_guard = PersistentReplayGuard(state_dir / "replay_requests.sqlite3")
 
@@ -131,13 +153,18 @@ async def _start_network(root: Path, scheme: str) -> list[Peer]:
 
     # Probe configured edges over real TLS before the experiment starts.
     for peer in peers:
-        for contact in peer.table.closest(peer.identity.node_id):
+        for index in sorted(_neighbors(scheme, peer.index)):
+            contact = Contact(peers[index].identity.node_id, peers[index].address)
             await request_ping(
                 contact.address[0],
                 contact.address[1],
                 peer.identity,
                 expected_node_id=contact.node_id,
             )
+    for peer in peers:
+        await iterative_find_node(
+            peer.identity.node_id, peer.identity, peer.table, listen_port=peer.address[1]
+        )
     return peers
 
 
@@ -151,7 +178,7 @@ def _export_routing(peers: list[Peer], output_dir: Path, scheme: str) -> dict:
     report = {
         "scheme": scheme,
         "node_count": NODE_COUNT,
-        "k_bucket_size": CONFIG["k_bucket_size"],
+        "k_bucket_size": K,
         "alpha": CONFIG["alpha"],
         "contact_counts": contacts,
         "nodes_below_full_catalog": underfull,
@@ -170,13 +197,15 @@ def _write_config(output_dir: Path, scheme: str) -> None:
     (output_dir / scheme).mkdir(parents=True, exist_ok=True)
     config = {
         "name": scheme,
+        "neighbors": graph(scheme),
+        "launch_order": list(range(NODE_COUNT)),
         "nodes": NODE_COUNT,
         "topology": scheme,
-        "k_bucket_size": CONFIG["k_bucket_size"],
+        "k_bucket_size": K,
         "alpha": CONFIG["alpha"],
         "rpc_timeout_seconds": CONFIG["rpc_timeout_seconds"],
         "lookup_max_hops": CONFIG["lookup_max_hops"],
-        "readiness": "15 TLS listeners ready; configured edges passed PING",
+        "readiness": f"{NODE_COUNT} TLS listeners ready; configured edges passed PING",
         "listen_host": "127.0.0.1",
         "listen_ports": "OS-assigned ephemeral TCP ports, persisted in routing exports",
     }
@@ -221,6 +250,7 @@ async def _run_lookups(peers: list[Peer], scheme: str, out: Path, seed: int) -> 
             for c in source.table.closest(target.identity.node_id)
         ):
             raise AssertionError("Цель уже известна инициатору до FIND_NODE")
+        initial = [c.node_id.hex() for c in source.table.closest(target.identity.node_id)]
         result = await iterative_find_node(
             target_node_id=target.identity.node_id,
             identity=source.identity,
@@ -228,6 +258,11 @@ async def _run_lookups(peers: list[Peer], scheme: str, out: Path, seed: int) -> 
             bootstrap_addresses=(bootstrap.address,),
             listen_port=source.address[1],
         )
+        if (
+            bootstrap.identity.node_id.hex(),
+            target.identity.node_id.hex(),
+        ) not in result.referrals:
+            raise RuntimeError("Missing referral")
         row = {
             "search_number": number,
             "topology": scheme,
@@ -238,7 +273,7 @@ async def _run_lookups(peers: list[Peer], scheme: str, out: Path, seed: int) -> 
             "bootstrap_node_id": bootstrap.identity.node_id.hex(),
             "target_index": target.index,
             "target_node_id": target.identity.node_id.hex(),
-            "target_known_before_lookup": False,
+            "target_known_before_lookup": target.identity.node_id.hex() in initial,
             "target_found": result.found is not None,
             "rpc_count": result.rpc_count,
             "iteration_count": len(result.iterations),
@@ -258,7 +293,15 @@ async def _run_lookups(peers: list[Peer], scheme: str, out: Path, seed: int) -> 
             "w", encoding="utf-8"
         ) as stream:
             json.dump(
-                {**row, "iterations": result.iterations}, stream, ensure_ascii=False, indent=2
+                {
+                    **row,
+                    "iterations": result.iterations,
+                    "initial": initial,
+                    "referrals": result.referrals,
+                },
+                stream,
+                ensure_ascii=False,
+                indent=2,
             )
     path = out / scheme / "lookups.csv"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -309,133 +352,104 @@ async def _publish_and_check_failures(
             + ", ".join(missing_replicas)
         )
 
-    requester = peers[2 if scheme == "star" else 6]
-
-    # Add a dead routing candidate and prove the iterative lookup catches and
-    # removes it, while another live hop still supplies the target contact.
-    broken_identity = NodeIdentity.load_or_create(state / scheme / "failed-candidate")
-    dead_contact = Contact(broken_identity.node_id, ("127.0.0.1", 1))
-    candidate_table = RoutingTable(requester.identity.node_id, k=CONFIG["k_bucket_size"])
-    candidate_table.add_contact(dead_contact)
-    if scheme == "star":
-        entry_peer = peers[0]
-        candidate_target = next(p for p in peers if p.index not in {requester.index, 0})
-    else:
-        entry_peer = peers[(requester.index + 1) % NODE_COUNT]
-        candidate_target = peers[(entry_peer.index + 1) % NODE_COUNT]
-    candidate_table.add_contact(Contact(entry_peer.identity.node_id, entry_peer.address))
-    candidate_lookup = await iterative_find_node(
-        candidate_target.identity.node_id,
-        requester.identity,
-        candidate_table,
-        listen_port=requester.address[1],
-    )
-    candidate_failed = any("127.0.0.1:1" in item for item in candidate_lookup.errors)
-    candidate_evicted = all(
-        c.node_id != broken_identity.node_id
-        for c in candidate_table.closest(candidate_target.identity.node_id)
-    )
-    if not candidate_failed or not candidate_evicted:
-        raise RuntimeError("Отказ недоступного кандидата не был зарегистрирован и удалён")
-
-    # Converge every participant while the seed is still available, then stop
-    # it and prove the joined nodes can still use the overlay.
-    if scheme == "star":
-        for peer in peers[1:]:
-            await iterative_find_node(
-                target_node_id=peer.identity.node_id,
-                identity=peer.identity,
-                routing_table=peer.table,
-                bootstrap_addresses=(peers[0].address,),
-                listen_port=peer.address[1],
-            )
-    continuity_requester = peers[2 if scheme == "star" else 6]
+    if len(holders) != 3:
+        raise RuntimeError("Need 3 replicas")
     seed_peer = peers[0]
-    seedless_contacts = [
-        contact
-        for contact in continuity_requester.table.closest(continuity_requester.identity.node_id)
-        if contact.node_id
-        not in {continuity_requester.identity.node_id, seed_peer.identity.node_id}
-        and any(peer.identity.node_id == contact.node_id for peer in peers)
-    ]
-    if not seedless_contacts:
-        raise RuntimeError("До отключения seed у узла не появилось альтернативных контактов")
-    seedless_contact = seedless_contacts[0]
-    seedless_peer = next(
-        peer for peer in peers if peer.identity.node_id == seedless_contact.node_id
-    )
-    seedless_record = NodeRecord.create(
-        seedless_peer.identity,
-        (seedless_peer.address,),
-        sequence_number=(
-            seedless_peer.store.highest_sequence(node_record_key(seedless_peer.identity.node_id))
-            or 0
+
+    async def stop(peer):
+        peer.server.close()
+        await peer.server.wait_closed()
+
+    def ids(p):
+        return [c.node_id.hex() for c in p.table.closest(record.dht_key)]
+
+    async def read(reader):
+        result = await iterative_find_value(
+            record.dht_key,
+            reader.identity,
+            reader.table,
+            reader.store,
+            listen_port=reader.address[1],
         )
-        + 1,
-        ttl_seconds=300,
+        if result.record != record or not result.rpc_count:
+            raise RuntimeError(f"Failed remote lookup {result}")
+        return result
+
+    # Choose an unknown target advertised by an existing neighbor. No address goes to the reader.
+    def case(excluded):
+        for src in peers[1:]:
+            initial = src.table.closest(record.dht_key)
+            for middle in initial:
+                if middle.node_id in excluded:
+                    continue
+                mid = next(p for p in peers if p.identity.node_id == middle.node_id)
+                for goal in mid.table.closest(record.dht_key):
+                    if (
+                        goal.node_id in excluded
+                        or goal.node_id == src.identity.node_id
+                        or goal.node_id.hex() in ids(src)
+                    ):
+                        continue
+                    for victim in src.table.closest(goal.node_id, 3):
+                        if victim.node_id not in excluded and victim.node_id != middle.node_id:
+                            return (
+                                src,
+                                goal.node_id,
+                                next(p for p in peers if p.identity.node_id == victim.node_id),
+                            )
+        raise RuntimeError("No indirect target")
+
+    src, goal, victim = case({seed_peer.identity.node_id})
+    before = ids(src)
+    await stop(victim)
+    candidate_lookup = await iterative_find_node(
+        goal, src.identity, src.table, listen_port=src.address[1]
     )
-    if not seedless_peer.store.put(seedless_record).accepted:
-        raise RuntimeError("Не удалось подготовить NodeRecord на подключённом узле")
-    seedless_table = RoutingTable(continuity_requester.identity.node_id, k=CONFIG["k_bucket_size"])
-    seedless_table.add_contact(seedless_contact)
-    seed_peer.server.close()
-    await seed_peer.server.wait_closed()
+    candidate_failed = victim.identity.node_id.hex() in candidate_lookup.failed_ids
+    after = ids(src)
+    candidate_evicted = victim.identity.node_id.hex() not in after
+    if not (
+        candidate_failed
+        and candidate_evicted
+        and candidate_lookup.found
+        and candidate_lookup.found.node_id == goal
+    ):
+        raise RuntimeError(str(candidate_lookup))
+    await _restart_peer(victim, scheme)
+    readers = [p for p in peers[1:] if p not in holders]
+    await stop(seed_peer)
+    src2, target, _ = case({seed_peer.identity.node_id})
+    prev = ids(src2)
     seedless_node_lookup = await iterative_find_node(
-        seedless_peer.identity.node_id,
-        continuity_requester.identity,
-        seedless_table,
-        bootstrap_addresses=(),
-        listen_port=continuity_requester.address[1],
+        target, src2.identity, src2.table, listen_port=src2.address[1]
     )
-    if seedless_node_lookup.found is None:
-        raise RuntimeError(f"FIND_NODE после отключения seed не удался: {seedless_node_lookup}")
-    seedless_value_lookup = await iterative_find_value(
-        seedless_record.dht_key,
-        continuity_requester.identity,
-        seedless_table,
-        DHTStore(),
-        bootstrap_addresses=(),
-        listen_port=continuity_requester.address[1],
-    )
-    if seedless_value_lookup.record is None:
-        raise RuntimeError(f"FIND_VALUE после отключения seed не удался: {seedless_value_lookup}")
-    if seedless_value_lookup.record.node_id != seedless_peer.identity.node_id:
-        raise RuntimeError("После отключения seed найден неверный NodeRecord")
-
-    # Restore seed to isolate the independent storage-holder failure from the
-    # seed outage. A second failed ring node must not split the overlay test.
+    if not seedless_node_lookup.found or seedless_node_lookup.found.node_id != target:
+        raise RuntimeError("seedless node")
+    seedless_value_lookup = await read(readers[0])
     await _restart_peer(seed_peer, scheme)
-    failed_holder.server.close()
-    await failed_holder.server.wait_closed()
-    # The experiment controller has the STORE acknowledgements. Seed the
-    # requester with those replica contacts so this test isolates replica
-    # survival from an unrelated routing-table discovery miss.
-    failure_lookup_table = RoutingTable(requester.identity.node_id, k=CONFIG["k_bucket_size"])
-    for holder in holders:
-        if holder.index != requester.index:
-            failure_lookup_table.add_contact(Contact(holder.identity.node_id, holder.address))
-    expected_live_holders = {
-        holder.identity.node_id
-        for holder in holders
-        if holder.index != failed_holder.index and holder.index != requester.index
-    }
-    discovered_live_holders = {
-        contact.node_id for contact in failure_lookup_table.closest(record.dht_key)
-    }
-    if not expected_live_holders.issubset(discovered_live_holders):
-        raise RuntimeError("Не все подтверждённые живые реплики попали в shortlist FIND_VALUE")
-    lookup = await iterative_find_value(
-        record.dht_key,
-        requester.identity,
-        failure_lookup_table,
-        DHTStore(),
-        bootstrap_addresses=(peers[0].address,) if scheme == "star" else (),
-        listen_port=requester.address[1],
-    )
-    if lookup.record is None or lookup.record.node_id != owner.identity.node_id:
-        raise RuntimeError(f"FIND_VALUE после отказа хранителя не удался: {lookup}")
-
+    await stop(failed_holder)
+    initial = ids(readers[1])
+    lookup = await read(readers[1])
     failure = {
+        "candidate": {
+            "initial": before,
+            "final": after,
+            "victim": victim.identity.node_id.hex(),
+            "failed": candidate_lookup.failed_ids,
+            "goal": goal.hex(),
+            "iterations": candidate_lookup.iterations,
+            "referrals": candidate_lookup.referrals,
+        },
+        "seedless": {
+            "initial": prev,
+            "goal": target.hex(),
+            "iterations": seedless_node_lookup.iterations,
+            "value_iterations": seedless_value_lookup.iterations,
+        },
+        "reader": readers[1].identity.node_id.hex(),
+        "reader_initial": initial,
+        "reader_iterations": lookup.iterations,
+        "retrieved_record": json.loads(lookup.record.to_payload()),
         "topology": scheme,
         "record_key": record.dht_key.hex(),
         "replica_acknowledgements": list(store_result.acknowledged_node_ids),
@@ -447,8 +461,8 @@ async def _publish_and_check_failures(
         "failed_lookup_candidate_evicted": candidate_evicted,
         "seed_node_id": seed_peer.identity.node_id.hex(),
         "seed_stopped": True,
-        "seedless_record_node_id": seedless_peer.identity.node_id.hex(),
-        "seedless_record_key": seedless_record.dht_key.hex(),
+        "seedless_record_node_id": record.node_id.hex(),
+        "seedless_record_key": record.dht_key.hex(),
         "find_node_without_seed": seedless_node_lookup.found is not None,
         "find_node_without_seed_rpc_count": seedless_node_lookup.rpc_count,
         "find_value_without_seed": seedless_value_lookup.record is not None,
@@ -479,11 +493,13 @@ async def run_scale_experiment(
         readiness_ms = (time.perf_counter() - readiness_started) * 1000
         try:
             density = _export_routing(peers, output, scheme)
-            lookups = await _run_lookups(
-                peers, scheme, output, seed + (0 if scheme == "star" else 1)
-            )
+            lookups = await _run_lookups(peers, scheme, output, seed)
             convergence_ms = (time.perf_counter() - convergence_started) * 1000
             failure = await _publish_and_check_failures(peers, scheme, output, state)
+            for peer in peers:
+                shutil.copy2(
+                    peer.state_dir / "node.log", output / scheme / f"node-{peer.index:02d}.log"
+                )
             summary = {
                 "topology": scheme,
                 "nodes": NODE_COUNT,
@@ -542,7 +558,7 @@ async def run_scale_experiment(
     (output / "stage6-summary.json").write_text(
         json.dumps(top, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    print(f"Этап 6: запущены схемы star и ring, по {NODE_COUNT} узлов.")
+    print(f"Этап 6: запущены схемы {', '.join(SCHEMES)}, по {NODE_COUNT} узлов.")
     for summary in summaries:
         print(
             f"{summary['topology']}: FIND_NODE {summary['successful_lookups']}/{LOOKUP_COUNT}; "
@@ -550,8 +566,8 @@ async def run_scale_experiment(
             f"среднее RPC={summary['average_rpc']}; среднее время={summary['average_duration_ms']} мс"
         )
         print(
-            f"Невырожденность: {summary['routing_density']['nodes_below_full_catalog']}/15 "
-            f"узлов имеют меньше 14 контактов; после отказа хранителя FIND_VALUE найден; "
+            f"Невырожденность: {summary['routing_density']['nodes_below_full_catalog']}/{NODE_COUNT} "
+            f"узлов имеют меньше {NODE_COUNT - 1} контактов; после отказа хранителя FIND_VALUE найден; "
             f"неработающий lookup-кандидат обнаружен и удалён."
         )
     print(f"Результаты: {output.resolve()}")

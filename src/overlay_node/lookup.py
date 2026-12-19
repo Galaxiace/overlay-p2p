@@ -11,7 +11,7 @@ from overlay_node.config import CONFIG
 from overlay_node.identity import NodeIdentity
 from overlay_node.protocol import FindNodeResponse
 from overlay_node.routing import Contact, RoutingTable, xor_distance
-from overlay_node.rpc import request_find_node
+from overlay_node.rpc import request_find_node, request_ping
 
 ALPHA = CONFIG["alpha"]
 MAX_HOPS = CONFIG["lookup_max_hops"]
@@ -30,6 +30,25 @@ class LookupResult:
     errors: tuple[str, ...]
     duration_ms: float
     initial_table_size: int
+    referrals: tuple[tuple[str, str], ...] = ()
+    failed_ids: tuple[str, ...] = ()
+    responders: tuple[Contact, ...] = ()
+
+
+async def learn(table, identity, contact):
+    async def probe(old):
+        try:
+            await request_ping(
+                *old.address,
+                identity,
+                expected_node_id=old.node_id,
+                timeout=CONFIG["probe_timeout_seconds"],
+            )
+            return True
+        except (OSError, TimeoutError, ValueError):
+            return False
+
+    await table.add_contact_with_probe(contact, probe, now=time.monotonic())
 
 
 async def iterative_find_node(
@@ -49,7 +68,7 @@ async def iterative_find_node(
     """
     if len(target_node_id) != 32:
         raise ValueError("target_node_id должен занимать 32 байта")
-    if alpha < 1:
+    if not 1 <= alpha <= 3:
         raise ValueError("alpha должен быть положительным")
     if max_hops < 1:
         raise ValueError("max_hops должен быть положительным")
@@ -80,17 +99,22 @@ async def iterative_find_node(
     rpc_count = 0
     found: Contact | None = None
 
-    def remember(response: FindNodeResponse, endpoint: tuple[str, int]) -> Contact:
+    failed = set()
+    referrals = []
+    responders = []
+
+    async def remember(response: FindNodeResponse, endpoint: tuple[str, int]) -> Contact:
         nonlocal found
         responder = Contact(response.responder_node_id, endpoint, time.monotonic())
         if responder.node_id != identity.node_id:
             candidates[responder.node_id] = responder
-            routing_table.add_contact(responder, now=responder.last_seen)
+            await learn(routing_table, identity, responder)
+            responders.append(responder)
         for contact in response.contacts:
-            if contact.node_id == identity.node_id:
+            if contact.node_id == identity.node_id or contact.node_id in failed:
                 continue
-            candidates[contact.node_id] = contact
-            routing_table.add_contact(contact, now=time.monotonic())
+            candidates.setdefault(contact.node_id, contact)
+            referrals.append((responder.node_id.hex(), contact.node_id.hex()))
         if response.responder_node_id == target_node_id:
             found = responder
         trim_candidates()
@@ -121,7 +145,7 @@ async def iterative_find_node(
             if isinstance(result, Exception):
                 errors.append(f"{endpoint[0]}:{endpoint[1]}: {result}")
                 continue
-            responder = remember(result, endpoint)
+            responder = await remember(result, endpoint)
             queried.add(responder.node_id)
             queried_order.append(responder.node_id.hex())
             round_ids.append(responder.node_id.hex())
@@ -134,7 +158,7 @@ async def iterative_find_node(
         shortlist = sorted(
             candidates.values(),
             key=lambda contact: xor_distance(contact.node_id, target_node_id),
-        )[: routing_table.k]
+        )
         batch = [contact for contact in shortlist if contact.node_id not in queried][:alpha]
         if not batch:
             break
@@ -159,18 +183,16 @@ async def iterative_find_node(
         for contact, result in zip(batch, results):
             if isinstance(result, asyncio.CancelledError):
                 raise result
-            # Record every attempted contact, but drop failed peers from both
-            # the lookup pool and routing table. Otherwise the same dead peers
-            # can occupy the k-entry shortlist and hide farther live peers.
-            queried.add(contact.node_id)
-            queried_order.append(contact.node_id.hex())
-            round_ids.append(contact.node_id.hex())
             if isinstance(result, Exception):
                 errors.append(f"{contact.address[0]}:{contact.address[1]}: {result}")
+                failed.add(contact.node_id)
                 candidates.pop(contact.node_id, None)
                 routing_table.remove_contact(contact.node_id)
                 continue
-            remember(result, contact.address)
+            queried.add(contact.node_id)
+            queried_order.append(contact.node_id.hex())
+            round_ids.append(contact.node_id.hex())
+            await remember(result, contact.address)
         iteration_log.append(tuple(round_ids))
 
     return LookupResult(
@@ -184,4 +206,7 @@ async def iterative_find_node(
         errors=tuple(errors),
         duration_ms=(time.perf_counter() - started) * 1000,
         initial_table_size=initial_table_size,
+        referrals=tuple(referrals),
+        failed_ids=tuple(sorted(i.hex() for i in failed)),
+        responders=tuple(responders),
     )

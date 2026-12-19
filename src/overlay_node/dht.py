@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from overlay_node.config import CONFIG
 from overlay_node.dht_store import DHTStore
 from overlay_node.identity import NodeIdentity, verify_node_id
+from overlay_node.lookup import learn
 from overlay_node.lookup import iterative_find_node
 from overlay_node.records import NodeRecord
 from overlay_node.routing import Contact, RoutingTable, xor_distance
@@ -60,9 +61,10 @@ async def replicate_record(
     if replication_factor < 1 or not 1 <= quorum <= replication_factor:
         raise ValueError("Некорректные параметры репликации или quorum")
 
-    if bootstrap_addresses:
+    discovered = []
+    if bootstrap_addresses or routing_table.contact_count:
         # Lookup обновляет локальный пул кандидатов и находит ближайших соседей.
-        await iterative_find_node(
+        discovery = await iterative_find_node(
             target_node_id=record.dht_key,
             identity=identity,
             routing_table=routing_table,
@@ -70,8 +72,10 @@ async def replicate_record(
             listen_port=listen_port,
         )
 
+        discovered = discovery.responders
     local_contact = Contact(identity.node_id, local_address)
     candidates = {contact.node_id: contact for contact in routing_table.closest(record.dht_key)}
+    candidates.update((c.node_id, c) for c in discovered)
     candidates[identity.node_id] = local_contact
     ordered = sorted(candidates.values(), key=lambda c: xor_distance(c.node_id, record.dht_key))
 
@@ -130,16 +134,28 @@ async def iterative_find_value(
     """Искать запись, переходя к ближайшим контактам из ответов без значения."""
     if len(dht_key) != 32:
         raise ValueError("DHT key должен занимать 32 байта")
-    if alpha < 1:
+    if not 1 <= alpha <= 3:
         raise ValueError("alpha должен быть положительным")
     if max_hops < 1:
         raise ValueError("max_hops должен быть положительным")
     started = time.perf_counter()
     lookup_id = uuid.uuid4().hex
     local_record = local_store.get(dht_key)
-    if local_record is not None:
-        return ValueLookupResult(lookup_id, dht_key, local_record, (), 0, (), 0.0)
+    floor = local_store.highest_sequence(dht_key)
+    versions = {}
+    failed = set()
 
+    def consider(item):
+        if item is None:
+            return
+        item.validate()
+        if item.dht_key != dht_key:
+            raise ValueError("Wrong key")
+        if floor is not None and item.sequence_number < floor:
+            return
+        versions.setdefault(item.sequence_number, {})[item.to_payload()] = item
+
+    consider(local_record)
     candidates = {
         contact.node_id: contact
         for contact in routing_table.closest(dht_key)
@@ -161,18 +177,17 @@ async def iterative_find_value(
     rpc_count = 0
     record: NodeRecord | None = None
 
-    def remember(responder_id: bytes, public_key: bytes, address: tuple[str, int], contacts):
+    async def remember(responder_id: bytes, public_key: bytes, address: tuple[str, int], contacts):
         if not verify_node_id(public_key, responder_id):
             raise ValueError("Ответивший узел объявил несоответствующий открытый ключ")
         if responder_id != identity.node_id:
             contact = Contact(responder_id, address, time.monotonic())
             candidates[responder_id] = contact
-            routing_table.add_contact(contact, now=contact.last_seen)
+            await learn(routing_table, identity, contact)
         for contact in contacts:
-            if contact.node_id == identity.node_id:
+            if contact.node_id == identity.node_id or contact.node_id in failed:
                 continue
-            candidates[contact.node_id] = contact
-            routing_table.add_contact(contact, now=time.monotonic())
+            candidates.setdefault(contact.node_id, contact)
         trim_candidates()
 
     unique_bootstrap = tuple(dict.fromkeys(bootstrap_addresses))
@@ -196,24 +211,15 @@ async def iterative_find_value(
             responder = Contact(result.responder_node_id, endpoint, time.monotonic())
             queried.add(responder.node_id)
             round_ids.append(responder.node_id.hex())
-            remember(
+            await remember(
                 result.responder_node_id, result.responder_public_key, endpoint, result.contacts
             )
-            if result.record is not None:
-                result.record.validate()
-                if result.record.dht_key != dht_key:
-                    raise ValueError("Найденная запись не соответствует DHT key")
-                record = result.record
-                break
+            consider(result.record)
         iterations.append(tuple(round_ids))
-        if record is not None:
-            break
 
     hop_count = 0
-    while record is None and hop_count < max_hops:
-        shortlist = sorted(candidates.values(), key=lambda c: xor_distance(c.node_id, dht_key))[
-            : routing_table.k
-        ]
+    while hop_count < max_hops:
+        shortlist = sorted(candidates.values(), key=lambda c: xor_distance(c.node_id, dht_key))
         batch = [contact for contact in shortlist if contact.node_id not in queried][:alpha]
         if not batch:
             break
@@ -237,27 +243,31 @@ async def iterative_find_value(
         for contact, result in zip(batch, responses):
             if isinstance(result, asyncio.CancelledError):
                 raise result
-            queried.add(contact.node_id)
-            round_ids.append(contact.node_id.hex())
+
             if isinstance(result, Exception):
                 errors.append(f"{contact.address[0]}:{contact.address[1]}: {result}")
+                failed.add(contact.node_id)
                 candidates.pop(contact.node_id, None)
                 routing_table.remove_contact(contact.node_id)
                 continue
-            remember(
+            queried.add(contact.node_id)
+            round_ids.append(contact.node_id.hex())
+            await remember(
                 result.responder_node_id,
                 result.responder_public_key,
                 contact.address,
                 result.contacts,
             )
-            if result.record is not None:
-                result.record.validate()
-                if result.record.dht_key != dht_key:
-                    errors.append("Найденная запись не соответствует запрошенному DHT key")
-                    continue
-                record = result.record
-                break
+            consider(result.record)
         iterations.append(tuple(round_ids))
+    if versions:
+        newest = versions[max(versions)]
+        if len(newest) != 1:
+            raise ValueError("Конфликт записей одной версии")
+        record = next(iter(newest.values()))
+        record.validate()
+        if not local_store.put(record).accepted:
+            raise ValueError("Версия отклонена локальным хранилищем")
 
     return ValueLookupResult(
         lookup_id=lookup_id,

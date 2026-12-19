@@ -118,10 +118,16 @@ async def run_lookup_experiment(
                     routing_table=requester_table,
                     bootstrap_addresses=(middle_peer["address"],),
                 )
+                referred = [sender for sender, child in result.referrals if child == target.hex()]
+                if target_mode == "known" and (
+                    not referred or not result.found or result.found.node_id != target
+                ):
+                    raise RuntimeError("Нет подтверждённого перехода к цели")
                 rows.append(
                     {
                         "search_number": number,
                         "target_mode": target_mode,
+                        "referrers": ";".join(referred),
                         "lookup_id": result.lookup_id,
                         "target_node_id": target.hex(),
                         "bootstrap_node_id": middle_peer["identity"].node_id.hex(),

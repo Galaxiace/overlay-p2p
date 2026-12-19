@@ -18,7 +18,7 @@ jobs:
           python-version: "3.13"
           cache: pip
       - name: Install pinned development dependencies
-        run: python -m pip install -r requirements-dev.txt
+        run: python -m pip install -r requirements-lock.txt
       - name: Compile
         run: python -m compileall -q src tests peer_demo.py lookup_experiment.py tunnel_experiment.py scale_experiment.py file_transfer_experiment.py stage8_experiment.py analyze_stage8.py scripts/check_docs.py
       - name: Lint
@@ -28,4 +28,26 @@ jobs:
       - name: Check documentation links
         run: python scripts/check_docs.py
       - name: Test
-        run: python -m pytest -q
+        run: python -m pytest -q --junitxml=reports/tests.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tests-${{ github.sha }}
+          path: reports/tests.xml
+          if-no-files-found: error
+
+  linux-links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements-lock.txt
+      - run: sudo bash scripts/underlay.sh "$(command -v python)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: network-${{ github.sha }}
+          path: results/net-*

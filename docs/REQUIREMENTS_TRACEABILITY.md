@@ -12,7 +12,20 @@
 | E5: многохоповый туннель, E2E-шифрование, дедупликация и failover | `tunnel.py`, `tunnel_runtime.py`, `tunnel_experiment.py` | `tests/test_tunnel.py::test_stage5_network_demo_builds_relays_encrypts_deduplicates_and_recovers` | Журнал туннеля, pcap и ручная процедура `docs/STAGE5_MANUAL.md` |
 | E6: две топологии и отказные сценарии | `scale_experiment.py`, `lookup.py`, `dht.py` | `tests/test_scale_experiment.py::test_stage6_runs_two_nondegenerate_topologies_and_failure_scenarios` | `results/stage6/{star,ring}/lookups.csv`, `failures.json`, summary |
 | E7: передача файла безопасными блоками через туннель | `file_transfer.py`, `file_transfer_experiment.py` | `tests/test_file_transfer.py`, `tests/test_file_transfer_experiment.py::test_file_transfer_experiment_completes_two_tunnel_profiles` | `results/stage7/comparison.json`, profile summaries и CSV |
-| E8: повторяемые серии, метаданные и статистика | `stage8_experiment.py`, `analyze_stage8.py` | `tests/test_stage8_analysis.py`; полный стенд `stage8_experiment.py --repeats 5` | `results/stage8/raw/manifest.json`, серии CSV/JSON, статистика, SVG и `results_interpretation.md` |
+| E8: повторяемые серии, метаданные и статистика | `stage8_experiment.py`, `analyze_stage8.py` | `tests/test_stage8_analysis.py`; полный стенд `stage8_experiment.py --repeats 5` | `results/stage8/manifest.json`, серии CSV/JSON, статистика, SVG и `results_interpretation.md` |
 | E9: воспроизводимая установка, документы и CI | `README.md`, `USERGUIDE.md`, `docs/`, `.github/workflows/ci.yml` | Чистая установка; `ruff check`, `ruff format --check`, `pytest` | CI-лог GitHub Actions; итоговый ZIP и SHA-256 sidecar |
 
 Тесты подтверждают поведение в описанных локальных сценариях. Они сами по себе не доказывают производительность в глобальном интернете, анонимность или стойкость к Eclipse/Sybil. См. ограничения в `THREAT_MODEL.md` и `COURSEWORK_REPORT.md`.
+
+## Проверки отказов и расширений
+
+| Пункты | Реализация | Проверка | Данные |
+|---|---|---|---|
+| E1-7, E1-8 | demo, extra_experiment | test_find_node_rpc, сравнение контактов | tests.xml, extra/serialization.csv |
+| E2-4, E2-6, E2-9 | lookup, routing | test_recovery, test_iterative_lookup, scale_experiment | large/*/traces, routing-density.json |
+| E3-2, E3-8, E4-8 | dht, extensions, ake | test_recovery | tests.xml |
+| E4-3, E5-4 | secure_session, tunnel | test_secure_session, test_tunnel | evidence/E4-3.pcapng, E5-4.pcapng (ранняя версия) |
+| E5-5, E5-6, E7-4 | tunnel_runtime, tunnel, file_transfer | test_recovery | tests.xml, stage7/*/transfers.csv |
+| E6-1–8 | scale_experiment, config | test_scale_experiment, расширенный запуск | stage8/raw/run-01/scale, large/*/failures.json |
+| E7-5, E7-6 | scripts/underlay.sh | linux-links | results/net-* после запуска на Linux |
+| E7-7, E7-8 | extensions, extra_experiment | TLS-пробы и два пути | extra/profiles.csv, paths.json |

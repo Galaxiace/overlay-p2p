@@ -8,7 +8,7 @@
 
 ```powershell
 py -3.13 -m venv .venv
-.\run.bat -m pip install -r requirements-dev.txt
+.\run.bat -m pip install -r requirements-lock.txt
 .\run.bat -m ruff check .
 .\run.bat -m ruff format --check .
 .\run.bat scripts\check_docs.py
@@ -37,7 +37,7 @@ py -3.13 -m venv .venv
 .\run.bat scale_experiment.py --state-dir .state\stage6 --output-dir results\stage6 --seed 6012026
 ```
 
-Команды проверки и состав CSV/JSON-журналов описаны в [`docs/STAGE6_MANUAL.md`](docs/STAGE6_MANUAL.md). Желательный E6-7 и опциональный E6-8 в текущую реализацию не входят.
+Команды проверки и состав CSV/JSON-журналов описаны в [`docs/STAGE6_MANUAL.md`](docs/STAGE6_MANUAL.md). Для четырёх схем и 21 узла используйте расширенный режим из [инструкции](docs/STAGE6_MANUAL.md).
 
 ## Этап 7
 
@@ -68,4 +68,4 @@ py -3.13 -m venv .venv
 - [Этап 9: чистая установка и приемка](docs/STAGE9_MANUAL.md).
 - CI workflow: `.github/workflows/ci.yml`; закреплённые зависимости: `requirements-lock.txt`.
 
-Презентация и доклад по E9-6 оформляются отдельно.
+Дополнительные эксперименты и проверка результатов: [порядок запуска](docs/REPRODUCE.md).

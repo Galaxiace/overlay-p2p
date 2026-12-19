@@ -113,8 +113,14 @@ class RoutingTable:
         oldest = bucket[0]
         try:
             is_alive = await ping_contact(oldest)
-        except (TimeoutError, ConnectionError):
+        except (TimeoutError, OSError):
             is_alive = False
+        if (
+            not bucket
+            or bucket[0] is not oldest
+            or any(c.node_id == contact.node_id for c in bucket)
+        ):
+            return False
         if is_alive:
             bucket.pop(0)
             bucket.append(replace(oldest, last_seen=now))

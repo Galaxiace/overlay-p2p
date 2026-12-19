@@ -5,13 +5,15 @@ from __future__ import annotations
 import asyncio
 import json
 import secrets
+import hashlib
 import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
-from overlay_node.identity import NodeIdentity
+from overlay_node.identity import NodeIdentity, verify_node_id, verify_signature
+from overlay_node.file_transfer import FileTransferReceiver
 from overlay_node.secure_session import (
     PersistentReplayGuard,
     ReplayGuard,
@@ -57,6 +59,47 @@ def _decode(data: bytes) -> dict[str, Any]:
     return value
 
 
+def ack_body(message, duplicate):
+    return {
+        "source": message.source_node_id.hex(),
+        "destination_node_id": message.destination_node_id.hex(),
+        "message_id": message.message_id.hex(),
+        "tunnel": message.tunnel_id.hex(),
+        "request": hashlib.sha256(message.signed_bytes()).hexdigest(),
+        "duplicate": duplicate,
+        "delivered": True,
+    }
+
+
+def sign_ack(identity, message, duplicate):
+    body = ack_body(message, duplicate)
+    return _encode(
+        {
+            "body": body,
+            "key": identity.public_key_bytes.hex(),
+            "signature": identity.sign(b"overlay-ack-v1:" + _encode(body)).hex(),
+        }
+    )
+
+
+def check_ack(payload, message):
+    ack = _decode(payload)
+    try:
+        key = bytes.fromhex(ack["key"])
+        body = ack["body"]
+        sig = bytes.fromhex(ack["signature"])
+        if (
+            type(body["duplicate"]) is not bool
+            or _encode(body) != _encode(ack_body(message, body["duplicate"]))
+            or not verify_node_id(key, message.destination_node_id)
+            or not verify_signature(key, b"overlay-ack-v1:" + _encode(body), sig)
+        ):
+            raise TunnelError("ACK не подтверждён получателем")
+        return body
+    except (KeyError, TypeError, ValueError) as exc:
+        raise TunnelError("Недействительный ACK") from exc
+
+
 class TunnelPeerServer:
     """Single node listener that accepts tunnel build, data, and close RPCs."""
 
@@ -66,7 +109,7 @@ class TunnelPeerServer:
         host: str,
         port: int,
         label: str = "узел",
-        application_handler: Callable[[bytes, bytes], Any] | None = None,
+        application_handler: FileTransferReceiver | None = None,
     ) -> None:
         self.state_dir = Path(state_dir)
         self.identity = NodeIdentity.load_or_create(self.state_dir)
@@ -81,6 +124,8 @@ class TunnelPeerServer:
         self.port = port
         self.label = label
         self.application_handler = application_handler
+        if application_handler is not None:
+            application_handler.bind(self.inbox.path)
         self.routes: dict[bytes, TunnelRoute] = {}
         self.server = None
 
@@ -173,12 +218,7 @@ class TunnelPeerServer:
                     if authenticated_id != route.relays[-1].node_id:
                         raise TunnelError("Сообщение получено не от последнего ретранслятора")
                     plaintext = open_message(self.identity, self.tunnel_identity, message)
-                    already_received = self.inbox.contains(
-                        message.source_node_id, message.message_id
-                    )
-                    if not already_received and self.application_handler is not None:
-                        self.application_handler(message.message_id, plaintext)
-                    is_new = self.inbox.accept(message, plaintext)
+                    is_new = self.inbox.accept(message, plaintext, self.application_handler)
                     if is_new:
                         print(
                             f"DELIVER endpoint={self.identity.node_id.hex()[:12]} "
@@ -188,14 +228,7 @@ class TunnelPeerServer:
                         print(
                             f"DEDUP endpoint message_id={message.message_id.hex()} — повтор не обработан"
                         )
-                    response_payload = _encode(
-                        {
-                            "message_id": message.message_id.hex(),
-                            "delivered": True,
-                            "duplicate": not is_new,
-                            "destination_node_id": self.identity.node_id.hex(),
-                        }
-                    )
+                    response_payload = sign_ack(self.identity, message, not is_new)
                 else:
                     index = message.hop_index
                     if (
@@ -372,6 +405,36 @@ class TunnelPool:
         )
 
     async def _build_standby(self) -> None:
+        if not self.standby_candidates:
+            known = {c.node_id: c for item in self.candidates for c in item.route.relays}
+            alive = []
+            for c in known.values():
+                try:
+                    response = await send_tunnel_rpc(
+                        *c.address, self.origin, 1, b"probe", c.node_id
+                    )
+                    if response.message_type == 2:
+                        alive.append(c)
+                except (OSError, TimeoutError, ValueError):
+                    continue
+            route = self.candidates[0].route
+            width = len(route.relays)
+            occupied = {tuple(c.node_id for c in item.route.relays) for item in self.candidates}
+            import itertools
+
+            for chain in itertools.islice(itertools.permutations(alive, width), len(occupied) + 1):
+                if tuple(c.node_id for c in chain) not in occupied:
+                    fresh = TunnelRoute(
+                        secrets.token_bytes(16),
+                        self.origin.node_id,
+                        chain,
+                        route.destination,
+                        route.ttl_seconds,
+                        route.max_hops,
+                    )
+                    self.standby_candidates.append(TunnelCandidate(fresh, 0))
+                    print("TUNNEL_RESELECT", fresh.tunnel_id.hex())
+                    break
         while self.standby_candidates:
             candidate = self.standby_candidates.pop(0)
             print(
@@ -459,11 +522,7 @@ class TunnelPool:
                 )
                 if reply.message_type != TUNNEL_DATA_RESPONSE:
                     raise TunnelError("Не получено сквозное подтверждение доставки")
-                acknowledgement = _decode(reply.payload)
-                if acknowledgement.get("message_id") != message_id.hex() or not acknowledgement.get(
-                    "delivered"
-                ):
-                    raise TunnelError("Подтверждение не совпадает с отправленным сообщением")
+                acknowledgement = check_ack(reply.payload, envelope)
                 self.active_candidate = candidate
                 self.history.record(
                     message_id,
@@ -484,6 +543,8 @@ class TunnelPool:
                 print(f"TUNNEL_DEGRADED id={route.tunnel_id.hex()} reason={exc}")
                 backup = [item for item in active if item.route.tunnel_id != route.tunnel_id]
                 if not backup:
+                    if len(tried) <= len(self.candidates) and len(tried) <= 5:
+                        await self._build_standby()
                     continue
                 self.active_candidate = min(
                     backup, key=lambda item: (item.score_ms, item.route.tunnel_id)
@@ -491,7 +552,8 @@ class TunnelPool:
                 print(
                     f"TUNNEL_SWITCH id={self.active_candidate.route.tunnel_id.hex()} reason=active relay failure"
                 )
-                await self._build_standby()
+                if len(tried) <= 5:
+                    await self._build_standby()
 
     async def close(self) -> None:
         for candidate in self.candidates:

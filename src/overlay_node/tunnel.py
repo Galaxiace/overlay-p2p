@@ -391,10 +391,11 @@ class TunnelInbox:
                 ) WITHOUT ROWID"""
             )
 
-    def accept(self, message: EncryptedTunnelMessage, plaintext: bytes) -> bool:
+    def accept(self, message: EncryptedTunnelMessage, plaintext: bytes, receiver=None) -> bool:
         digest = hashlib.sha256(plaintext).digest()
         with sqlite3.connect(self.path, timeout=10.0) as connection:
             connection.execute("PRAGMA synchronous=FULL")
+            connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 "SELECT digest FROM received_messages WHERE source_node_id=? AND message_id=?",
                 (message.source_node_id, message.message_id),
@@ -402,13 +403,23 @@ class TunnelInbox:
             if row is not None:
                 if row[0] != digest:
                     raise TunnelError("message_id повторно использован с другим ciphertext")
-                return False
-            connection.execute(
-                "INSERT INTO received_messages VALUES (?, ?, ?, ?, ?)",
-                (message.source_node_id, message.message_id, digest, plaintext, int(time.time())),
-            )
+            else:
+                connection.execute(
+                    "INSERT INTO received_messages VALUES (?, ?, ?, ?, ?)",
+                    (
+                        message.source_node_id,
+                        message.message_id,
+                        digest,
+                        plaintext,
+                        int(time.time()),
+                    ),
+                )
+            if receiver is not None:
+                block, _ = receiver.stage(connection, message.source_node_id, plaintext)
             connection.commit()
-        return True
+        if receiver is not None:
+            receiver.materialize(block.transfer_id)
+        return row is None
 
     def contains(self, source_node_id: bytes, message_id: bytes) -> bool:
         """Check a durable message key before invoking an application handler."""

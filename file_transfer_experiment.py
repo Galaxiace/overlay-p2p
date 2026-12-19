@@ -97,7 +97,7 @@ async def _run_profile(
             "127.0.0.1",
             0,
             label=f"{profile}-Destination",
-            application_handler=receiver.receive_payload,
+            application_handler=receiver,
         )
         await destination.start()
         participants.append(destination)
@@ -123,9 +123,7 @@ async def _run_profile(
         )
         await pool.build()
 
-        sizes = sorted(
-            {0, 1, 257, max(1, chunk_size - 1), chunk_size, chunk_size + 1, 2 * chunk_size + 17}
-        )
+        sizes = [0, 1, 4095, 4096, 4097, 16384, 32785]
         for file_size in sizes:
             if file_size > max_file_size:
                 continue
@@ -239,7 +237,7 @@ async def run_file_transfer_experiment(
     for index, config_path in enumerate(config_paths):
         captured = io.StringIO()
         with contextlib.redirect_stdout(captured):
-            summary = await _run_profile(Path(config_path), state, output, seed + index)
+            summary = await _run_profile(Path(config_path), state, output, seed)
         profile_log = output / Path(config_path).stem / "network.log"
         profile_log.write_text(captured.getvalue(), encoding="utf-8")
         summaries.append(summary)
