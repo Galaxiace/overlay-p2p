@@ -1,0 +1,26 @@
+{
+  "scheme": "ring",
+  "node_count": 15,
+  "k_bucket_size": 3,
+  "alpha": 3,
+  "contact_counts": [
+    5,
+    7,
+    9,
+    8,
+    8,
+    10,
+    7,
+    6,
+    8,
+    6,
+    7,
+    9,
+    6,
+    7,
+    5
+  ],
+  "nodes_below_full_catalog": 15,
+  "fraction_below_full_catalog": 1.0,
+  "non_degenerate": true
+}

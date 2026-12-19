@@ -1,0 +1,79 @@
+Origin NodeID: 2e0c058f8efd4aa4164eb9781134a7b30addb7145fc9eec50d77cdade9cf7191
+Destination NodeID: e7ae36ebc0dabbad878c32e534261f870dd82d19156415f3cc8ab9217107f12e
+Destination X25519 public key: 2b0990845392abefe09299c723995b76c8668da22888581cd5e3db1d10ba1949
+Tunnel listeners: 9700-9712
+Кандидат отклонён селектором: Маршрут содержит петлю или повторяющийся NodeID
+Кандидат tunnel=d61b078e363df5dd433e72ce72efa55d relays=3 mean_probe_ms=6.457 accepted=yes
+Кандидат tunnel=bbb5a78dbe66e3ab512c7e78361af066 relays=3 mean_probe_ms=5.812 accepted=yes
+Кандидат tunnel=49b4b29b6019b12814c9b64adcd7b1d0 relays=3 mean_probe_ms=5.044 accepted=yes
+Кандидат tunnel=69e42b35f0692b3f6b88eaad8c98c196 relays=3 mean_probe_ms=5.110 accepted=yes
+Решение выбора: сначала ниже средняя TLS probe-задержка; при равенстве — tunnel_id.
+Выбран маршрут #1: 49b4b29b6019b12814c9b64adcd7b1d0 score_ms=5.044
+Выбран маршрут #2: 69e42b35f0692b3f6b88eaad8c98c196 score_ms=5.110
+Выбран маршрут #3: bbb5a78dbe66e3ab512c7e78361af066 score_ms=5.812
+Резерв для автоматического восстановления: d61b078e363df5dd433e72ce72efa55d
+FSM tunnel=49b4b29b6019b12814c9b64adcd7b1d0 state=BUILDING reason=начато построение маршрута time=2026-12-19T19:37:36.113561+00:00
+BUILD_ACK Relay-07 3b0ff384270e tunnel=49b4b29b6019b12814c9b64adcd7b1d0 role=relay-1/3
+BUILD_ACK Relay-08 67a209985481 tunnel=49b4b29b6019b12814c9b64adcd7b1d0 role=relay-2/3
+BUILD_ACK Relay-09 5c012fad5ee7 tunnel=49b4b29b6019b12814c9b64adcd7b1d0 role=relay-3/3
+BUILD_ACK Destination e7ae36ebc0da tunnel=49b4b29b6019b12814c9b64adcd7b1d0 role=destination
+FSM tunnel=49b4b29b6019b12814c9b64adcd7b1d0 state=ACTIVE reason=получены подтверждения всех участников (4) time=2026-12-19T19:37:36.143600+00:00
+TUNNEL_ACTIVE id=49b4b29b6019b12814c9b64adcd7b1d0 relays=3 score_ms=30.04
+FSM tunnel=69e42b35f0692b3f6b88eaad8c98c196 state=BUILDING reason=начато построение маршрута time=2026-12-19T19:37:36.143619+00:00
+BUILD_ACK Relay-10 56d3f4d45a27 tunnel=69e42b35f0692b3f6b88eaad8c98c196 role=relay-1/3
+BUILD_ACK Relay-11 c579d388d136 tunnel=69e42b35f0692b3f6b88eaad8c98c196 role=relay-2/3
+BUILD_ACK Relay-12 58796f6cc561 tunnel=69e42b35f0692b3f6b88eaad8c98c196 role=relay-3/3
+BUILD_ACK Destination e7ae36ebc0da tunnel=69e42b35f0692b3f6b88eaad8c98c196 role=destination
+FSM tunnel=69e42b35f0692b3f6b88eaad8c98c196 state=ACTIVE reason=получены подтверждения всех участников (4) time=2026-12-19T19:37:36.164208+00:00
+TUNNEL_ACTIVE id=69e42b35f0692b3f6b88eaad8c98c196 relays=3 score_ms=20.59
+FSM tunnel=bbb5a78dbe66e3ab512c7e78361af066 state=BUILDING reason=начато построение маршрута time=2026-12-19T19:37:36.164225+00:00
+BUILD_ACK Relay-04 900f8897de4d tunnel=bbb5a78dbe66e3ab512c7e78361af066 role=relay-1/3
+BUILD_ACK Relay-05 12471cdaca97 tunnel=bbb5a78dbe66e3ab512c7e78361af066 role=relay-2/3
+BUILD_ACK Relay-06 094d0fb9ee7f tunnel=bbb5a78dbe66e3ab512c7e78361af066 role=relay-3/3
+BUILD_ACK Destination e7ae36ebc0da tunnel=bbb5a78dbe66e3ab512c7e78361af066 role=destination
+FSM tunnel=bbb5a78dbe66e3ab512c7e78361af066 state=ACTIVE reason=получены подтверждения всех участников (4) time=2026-12-19T19:37:36.185968+00:00
+TUNNEL_ACTIVE id=bbb5a78dbe66e3ab512c7e78361af066 relays=3 score_ms=21.75
+POOL_READY active=69e42b35f0692b3f6b88eaad8c98c196 prepared=3
+Отправка контрольного сообщения: message_id=27838689d44f4a07da275a3d72812f43, bytes=26
+RELAY 1/3 tunnel=69e42b35f0692b3f6b88eaad8c98c196 ciphertext_bytes=42 next=127.0.0.1:9710
+RELAY 2/3 tunnel=69e42b35f0692b3f6b88eaad8c98c196 ciphertext_bytes=42 next=127.0.0.1:9711
+RELAY 3/3 tunnel=69e42b35f0692b3f6b88eaad8c98c196 ciphertext_bytes=42 next=127.0.0.1:9712
+DELIVER endpoint=e7ae36ebc0da message_id=27838689d44f4a07da275a3d72812f43 bytes=26
+TUNNEL_ACK message_id=27838689d44f4a07da275a3d72812f43 status=delivered via=69e42b35f0692b3f6b88eaad8c98c196
+RELAY 1/3 tunnel=69e42b35f0692b3f6b88eaad8c98c196 ciphertext_bytes=42 next=127.0.0.1:9710
+RELAY 2/3 tunnel=69e42b35f0692b3f6b88eaad8c98c196 ciphertext_bytes=42 next=127.0.0.1:9711
+RELAY 3/3 tunnel=69e42b35f0692b3f6b88eaad8c98c196 ciphertext_bytes=42 next=127.0.0.1:9712
+DEDUP endpoint message_id=27838689d44f4a07da275a3d72812f43 — повтор не обработан
+TUNNEL_ACK message_id=27838689d44f4a07da275a3d72812f43 status=duplicate via=69e42b35f0692b3f6b88eaad8c98c196
+Дедупликация проверена: первый запрос доставлен, повтор получил duplicate ACK.
+Инъекция отказа: останавливаю relay 56d3f4d45a2731b2298d43e78067d77d31bc6f4641f57486629cfb7581a155eb на порту 9709.
+FSM tunnel=69e42b35f0692b3f6b88eaad8c98c196 state=DEGRADED reason=отказ маршрута: [WinError 1225] Удаленный компьютер отклонил это сетевое подключение time=2026-12-19T19:37:38.258773+00:00
+TUNNEL_DEGRADED id=69e42b35f0692b3f6b88eaad8c98c196 reason=[WinError 1225] Удаленный компьютер отклонил это сетевое подключение
+TUNNEL_SWITCH id=bbb5a78dbe66e3ab512c7e78361af066 reason=active relay failure
+TUNNEL_REBUILD_START candidate=d61b078e363df5dd433e72ce72efa55d reason=relay failure
+FSM tunnel=d61b078e363df5dd433e72ce72efa55d state=BUILDING reason=автоматическое построение резервного маршрута time=2026-12-19T19:37:38.258867+00:00
+BUILD_ACK Relay-01 79fbf7d5ec99 tunnel=d61b078e363df5dd433e72ce72efa55d role=relay-1/3
+BUILD_ACK Relay-02 d28b56388904 tunnel=d61b078e363df5dd433e72ce72efa55d role=relay-2/3
+BUILD_ACK Relay-03 cf86dac29f9c tunnel=d61b078e363df5dd433e72ce72efa55d role=relay-3/3
+BUILD_ACK Destination e7ae36ebc0da tunnel=d61b078e363df5dd433e72ce72efa55d role=destination
+FSM tunnel=d61b078e363df5dd433e72ce72efa55d state=ACTIVE reason=резервный маршрут построен и подтверждён time=2026-12-19T19:37:38.291785+00:00
+TUNNEL_REBUILD_OK id=d61b078e363df5dd433e72ce72efa55d score_ms=32.90
+RELAY 1/3 tunnel=bbb5a78dbe66e3ab512c7e78361af066 ciphertext_bytes=82 next=127.0.0.1:9704
+RELAY 2/3 tunnel=bbb5a78dbe66e3ab512c7e78361af066 ciphertext_bytes=82 next=127.0.0.1:9705
+RELAY 3/3 tunnel=bbb5a78dbe66e3ab512c7e78361af066 ciphertext_bytes=82 next=127.0.0.1:9712
+DELIVER endpoint=e7ae36ebc0da message_id=c8be3ddb457e68c646e9beb7f8bb00fa bytes=66
+TUNNEL_ACK message_id=c8be3ddb457e68c646e9beb7f8bb00fa status=delivered via=bbb5a78dbe66e3ab512c7e78361af066
+После восстановления подготовлено активных туннелей: 3
+Этап 5: демонстрация завершена успешно.
+FSM tunnel=49b4b29b6019b12814c9b64adcd7b1d0 state=CLOSING reason=запрошено штатное закрытие time=2026-12-19T19:37:38.315917+00:00
+FSM tunnel=49b4b29b6019b12814c9b64adcd7b1d0 state=DEAD reason=ресурсы маршрута освобождены time=2026-12-19T19:37:38.336530+00:00
+TUNNEL_DEAD id=49b4b29b6019b12814c9b64adcd7b1d0
+FSM tunnel=69e42b35f0692b3f6b88eaad8c98c196 state=CLOSING reason=запрошено штатное закрытие time=2026-12-19T19:37:38.336547+00:00
+FSM tunnel=69e42b35f0692b3f6b88eaad8c98c196 state=DEAD reason=ресурсы маршрута освобождены time=2026-12-19T19:37:40.402089+00:00
+TUNNEL_DEAD id=69e42b35f0692b3f6b88eaad8c98c196
+FSM tunnel=bbb5a78dbe66e3ab512c7e78361af066 state=CLOSING reason=запрошено штатное закрытие time=2026-12-19T19:37:40.402104+00:00
+FSM tunnel=bbb5a78dbe66e3ab512c7e78361af066 state=DEAD reason=ресурсы маршрута освобождены time=2026-12-19T19:37:40.421821+00:00
+TUNNEL_DEAD id=bbb5a78dbe66e3ab512c7e78361af066
+FSM tunnel=d61b078e363df5dd433e72ce72efa55d state=CLOSING reason=запрошено штатное закрытие time=2026-12-19T19:37:40.421835+00:00
+FSM tunnel=d61b078e363df5dd433e72ce72efa55d state=DEAD reason=ресурсы маршрута освобождены time=2026-12-19T19:37:40.442017+00:00
+TUNNEL_DEAD id=d61b078e363df5dd433e72ce72efa55d

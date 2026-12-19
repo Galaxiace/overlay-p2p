@@ -1,0 +1,78 @@
+{
+  "format_version": 1,
+  "generated_at_utc": "2026-12-19T19:43:44.234542+00:00",
+  "local_node_id": "70a9e5f19eb89b5ca976cfcb2a2a953164e30a9ecf825cd971479b3ac93c5b98",
+  "k": 3,
+  "bucket_count_total": 256,
+  "bucket_count_nonempty": 5,
+  "contact_count": 7,
+  "buckets": [
+    {
+      "index": 249,
+      "contacts": [
+        {
+          "node_id": "73a1a6d4b94ba1ea3ad0dfdaa739f0e0e3c1d3c2ffe14853d7cdd5cf69b28e31",
+          "host": "127.0.0.1",
+          "port": 51177,
+          "last_seen": 41694.7773242
+        }
+      ]
+    },
+    {
+      "index": 252,
+      "contacts": [
+        {
+          "node_id": "6405fa872b9d6d26dd34d50210f5135ceb01ae6117ba59e2affa49c37b333526",
+          "host": "127.0.0.1",
+          "port": 51163,
+          "last_seen": 41694.6407368
+        },
+        {
+          "node_id": "6f4574a9e8792bc153bd8d3e8ead4a3ad8ac102b247c1523c3f38a11c7d1f31e",
+          "host": "127.0.0.1",
+          "port": 51165,
+          "last_seen": 41694.6581773
+        }
+      ]
+    },
+    {
+      "index": 253,
+      "contacts": [
+        {
+          "node_id": "5caa1dece0863f627f8befc3476f95c03e10c17e52a4a844fdcf43882f914ae1",
+          "host": "127.0.0.1",
+          "port": 51168,
+          "last_seen": 41694.6581969
+        }
+      ]
+    },
+    {
+      "index": 254,
+      "contacts": [
+        {
+          "node_id": "34e8b15da440776a72e386642e505a3f129623545103272b5c6b92fe28af410f",
+          "host": "127.0.0.1",
+          "port": 51169,
+          "last_seen": 41694.6407652
+        }
+      ]
+    },
+    {
+      "index": 255,
+      "contacts": [
+        {
+          "node_id": "ccd6ee856f6e1cf871f16e6fe9d85c29882ee4cb4cfb407933c5f3a937180db9",
+          "host": "127.0.0.1",
+          "port": 51174,
+          "last_seen": 41694.6407854
+        },
+        {
+          "node_id": "8e0cd9fdbac93b7bfee26eb1b7e60cdeeee01d02d6f04189e7d7e0f5a2506ef6",
+          "host": "127.0.0.1",
+          "port": 51176,
+          "last_seen": 41694.7668911
+        }
+      ]
+    }
+  ]
+}

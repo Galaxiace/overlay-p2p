@@ -1,0 +1,249 @@
+{
+  "topology": "ring",
+  "nodes": 15,
+  "routing_density": {
+    "scheme": "ring",
+    "node_count": 15,
+    "k_bucket_size": 3,
+    "alpha": 3,
+    "contact_counts": [
+      10,
+      6,
+      9,
+      6,
+      7,
+      7,
+      8,
+      7,
+      9,
+      6,
+      7,
+      7,
+      9,
+      7,
+      5
+    ],
+    "nodes_below_full_catalog": 15,
+    "fraction_below_full_catalog": 1.0,
+    "non_degenerate": true
+  },
+  "lookup_count": 30,
+  "successful_lookups": 30,
+  "multi_hop_lookups": 30,
+  "average_rpc": 4.0,
+  "average_iterations": 2.0,
+  "average_duration_ms": 38.305,
+  "tls_edge_readiness_ms": 950.88,
+  "network_convergence_ms": 2141.594,
+  "failures": {
+    "candidate": {
+      "initial": [
+        "6966980ff69eb0eba2cbc7cefcc7fe9f5b964d992c4654dc831d573930175b35",
+        "65b0c00778fa213edd2e19a3f8e324183f9ab224ac1e72e310886323e4047657",
+        "04ad7cf7abae68df209a4c58bb2bdf9528c9d121301e7c752f0a3ab6fe12ad18",
+        "178a746084636441a6e3f7089b0ce9ea184ce0e9eef6aa4e36fde0bb8bbf42dd",
+        "f9913cf5746e26493de0543cb2b957f33bf617b82e924fb66d611bc92ae72517",
+        "d250b0b92e738cada58dd985cdd725724bb99ac49bab7d6654b98a44a48de221",
+        "ae85a6b6919a52298c005483418eeb35481caeb5a543cfd4e4e815b2624325c5"
+      ],
+      "final": [
+        "6966980ff69eb0eba2cbc7cefcc7fe9f5b964d992c4654dc831d573930175b35",
+        "65b0c00778fa213edd2e19a3f8e324183f9ab224ac1e72e310886323e4047657",
+        "04ad7cf7abae68df209a4c58bb2bdf9528c9d121301e7c752f0a3ab6fe12ad18",
+        "178a746084636441a6e3f7089b0ce9ea184ce0e9eef6aa4e36fde0bb8bbf42dd",
+        "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8",
+        "d250b0b92e738cada58dd985cdd725724bb99ac49bab7d6654b98a44a48de221",
+        "ae85a6b6919a52298c005483418eeb35481caeb5a543cfd4e4e815b2624325c5"
+      ],
+      "victim": "f9913cf5746e26493de0543cb2b957f33bf617b82e924fb66d611bc92ae72517",
+      "failed": [
+        "f9913cf5746e26493de0543cb2b957f33bf617b82e924fb66d611bc92ae72517"
+      ],
+      "goal": "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8",
+      "iterations": [
+        [
+          "d250b0b92e738cada58dd985cdd725724bb99ac49bab7d6654b98a44a48de221",
+          "ae85a6b6919a52298c005483418eeb35481caeb5a543cfd4e4e815b2624325c5"
+        ],
+        [
+          "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8",
+          "d8ef013158514aeb3f76836a1c6e0105fc9d5e9eaea606343f5537e499f6f400",
+          "d9c52e40db5baf34df0a2a465de0ae08f8db13b44c8c69776f0473d35e33f054"
+        ]
+      ],
+      "referrals": [
+        [
+          "d250b0b92e738cada58dd985cdd725724bb99ac49bab7d6654b98a44a48de221",
+          "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8"
+        ],
+        [
+          "d250b0b92e738cada58dd985cdd725724bb99ac49bab7d6654b98a44a48de221",
+          "d8ef013158514aeb3f76836a1c6e0105fc9d5e9eaea606343f5537e499f6f400"
+        ],
+        [
+          "d250b0b92e738cada58dd985cdd725724bb99ac49bab7d6654b98a44a48de221",
+          "d9c52e40db5baf34df0a2a465de0ae08f8db13b44c8c69776f0473d35e33f054"
+        ],
+        [
+          "ae85a6b6919a52298c005483418eeb35481caeb5a543cfd4e4e815b2624325c5",
+          "d8ef013158514aeb3f76836a1c6e0105fc9d5e9eaea606343f5537e499f6f400"
+        ],
+        [
+          "ae85a6b6919a52298c005483418eeb35481caeb5a543cfd4e4e815b2624325c5",
+          "d250b0b92e738cada58dd985cdd725724bb99ac49bab7d6654b98a44a48de221"
+        ],
+        [
+          "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8",
+          "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8"
+        ],
+        [
+          "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8",
+          "d8ef013158514aeb3f76836a1c6e0105fc9d5e9eaea606343f5537e499f6f400"
+        ],
+        [
+          "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8",
+          "d9c52e40db5baf34df0a2a465de0ae08f8db13b44c8c69776f0473d35e33f054"
+        ],
+        [
+          "d8ef013158514aeb3f76836a1c6e0105fc9d5e9eaea606343f5537e499f6f400",
+          "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8"
+        ],
+        [
+          "d8ef013158514aeb3f76836a1c6e0105fc9d5e9eaea606343f5537e499f6f400",
+          "d8ef013158514aeb3f76836a1c6e0105fc9d5e9eaea606343f5537e499f6f400"
+        ],
+        [
+          "d8ef013158514aeb3f76836a1c6e0105fc9d5e9eaea606343f5537e499f6f400",
+          "d9c52e40db5baf34df0a2a465de0ae08f8db13b44c8c69776f0473d35e33f054"
+        ],
+        [
+          "d9c52e40db5baf34df0a2a465de0ae08f8db13b44c8c69776f0473d35e33f054",
+          "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8"
+        ],
+        [
+          "d9c52e40db5baf34df0a2a465de0ae08f8db13b44c8c69776f0473d35e33f054",
+          "d8ef013158514aeb3f76836a1c6e0105fc9d5e9eaea606343f5537e499f6f400"
+        ],
+        [
+          "d9c52e40db5baf34df0a2a465de0ae08f8db13b44c8c69776f0473d35e33f054",
+          "d9c52e40db5baf34df0a2a465de0ae08f8db13b44c8c69776f0473d35e33f054"
+        ]
+      ]
+    },
+    "seedless": {
+      "initial": [
+        "6966980ff69eb0eba2cbc7cefcc7fe9f5b964d992c4654dc831d573930175b35",
+        "65b0c00778fa213edd2e19a3f8e324183f9ab224ac1e72e310886323e4047657",
+        "04ad7cf7abae68df209a4c58bb2bdf9528c9d121301e7c752f0a3ab6fe12ad18",
+        "178a746084636441a6e3f7089b0ce9ea184ce0e9eef6aa4e36fde0bb8bbf42dd",
+        "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8",
+        "d250b0b92e738cada58dd985cdd725724bb99ac49bab7d6654b98a44a48de221",
+        "ae85a6b6919a52298c005483418eeb35481caeb5a543cfd4e4e815b2624325c5"
+      ],
+      "goal": "f9913cf5746e26493de0543cb2b957f33bf617b82e924fb66d611bc92ae72517",
+      "iterations": [
+        [
+          "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8",
+          "ae85a6b6919a52298c005483418eeb35481caeb5a543cfd4e4e815b2624325c5"
+        ],
+        [
+          "f9913cf5746e26493de0543cb2b957f33bf617b82e924fb66d611bc92ae72517",
+          "d9c52e40db5baf34df0a2a465de0ae08f8db13b44c8c69776f0473d35e33f054",
+          "d8ef013158514aeb3f76836a1c6e0105fc9d5e9eaea606343f5537e499f6f400"
+        ]
+      ],
+      "value_iterations": [
+        [
+          "6966980ff69eb0eba2cbc7cefcc7fe9f5b964d992c4654dc831d573930175b35",
+          "65b0c00778fa213edd2e19a3f8e324183f9ab224ac1e72e310886323e4047657",
+          "5bd89812d469e240b9bb676392f9023525717921ff24e37aa15f918015c28d7f"
+        ],
+        [
+          "d9c52e40db5baf34df0a2a465de0ae08f8db13b44c8c69776f0473d35e33f054",
+          "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8"
+        ],
+        [
+          "aa6778e0383d2d93b27f3c67f7e2cc7678720c7e91f47d9a44ad2645cdb6003a",
+          "aaf2d316f30e84b0d861060462d05c19d25fadc37d7927f6240bcea111a33760",
+          "ae85a6b6919a52298c005483418eeb35481caeb5a543cfd4e4e815b2624325c5"
+        ],
+        [
+          "04ad7cf7abae68df209a4c58bb2bdf9528c9d121301e7c752f0a3ab6fe12ad18",
+          "178a746084636441a6e3f7089b0ce9ea184ce0e9eef6aa4e36fde0bb8bbf42dd"
+        ]
+      ]
+    },
+    "reader": "aa6778e0383d2d93b27f3c67f7e2cc7678720c7e91f47d9a44ad2645cdb6003a",
+    "reader_initial": [
+      "6966980ff69eb0eba2cbc7cefcc7fe9f5b964d992c4654dc831d573930175b35",
+      "65b0c00778fa213edd2e19a3f8e324183f9ab224ac1e72e310886323e4047657",
+      "5bd89812d469e240b9bb676392f9023525717921ff24e37aa15f918015c28d7f",
+      "f9913cf5746e26493de0543cb2b957f33bf617b82e924fb66d611bc92ae72517",
+      "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8",
+      "d250b0b92e738cada58dd985cdd725724bb99ac49bab7d6654b98a44a48de221",
+      "aaf2d316f30e84b0d861060462d05c19d25fadc37d7927f6240bcea111a33760",
+      "ae85a6b6919a52298c005483418eeb35481caeb5a543cfd4e4e815b2624325c5",
+      "821067abd611d6e11595f426c007885022acdbdadfb71ea4151382aa9484fa52",
+      "82f5f0cc0d5399810cccc881784e85a91aafccf300d34132f7ac2a49fe461b99"
+    ],
+    "reader_iterations": [
+      [
+        "6966980ff69eb0eba2cbc7cefcc7fe9f5b964d992c4654dc831d573930175b35",
+        "65b0c00778fa213edd2e19a3f8e324183f9ab224ac1e72e310886323e4047657"
+      ],
+      [
+        "f9913cf5746e26493de0543cb2b957f33bf617b82e924fb66d611bc92ae72517",
+        "dea80dfb18b1c814ffd5dd60c232046e3e0c262ab386415ec2c4e2bdf5e8d2e8",
+        "d250b0b92e738cada58dd985cdd725724bb99ac49bab7d6654b98a44a48de221"
+      ],
+      [
+        "178a746084636441a6e3f7089b0ce9ea184ce0e9eef6aa4e36fde0bb8bbf42dd",
+        "aaf2d316f30e84b0d861060462d05c19d25fadc37d7927f6240bcea111a33760",
+        "ae85a6b6919a52298c005483418eeb35481caeb5a543cfd4e4e815b2624325c5"
+      ],
+      [
+        "04ad7cf7abae68df209a4c58bb2bdf9528c9d121301e7c752f0a3ab6fe12ad18",
+        "821067abd611d6e11595f426c007885022acdbdadfb71ea4151382aa9484fa52",
+        "82f5f0cc0d5399810cccc881784e85a91aafccf300d34132f7ac2a49fe461b99"
+      ]
+    ],
+    "retrieved_record": {
+      "addresses": [
+        {
+          "host": "127.0.0.1",
+          "port": 50279
+        }
+      ],
+      "expires_at": 1797709697,
+      "identity_public_key": "1fdb280f2568e848bae3a446a20d598c15f4a4fc27552869cc2ea2f1e6bee5a5",
+      "issued_at": 1797709397,
+      "node_id": "82f5f0cc0d5399810cccc881784e85a91aafccf300d34132f7ac2a49fe461b99",
+      "sequence_number": 1,
+      "signature": "884ba2c89eb7c760f90b8a4d997954f0f94accb07dbcf030fe5de8788bffa7ef8d1ff4c4b3f127285fd77f7368f522dd15febc5b134418e7f8416ee52ac1b707"
+    },
+    "topology": "ring",
+    "record_key": "6917643d48df0d22ab99d2f1b7c59c269d932d7b6deb345a3d30207c7d0a30b6",
+    "replica_acknowledgements": [
+      "6966980ff69eb0eba2cbc7cefcc7fe9f5b964d992c4654dc831d573930175b35",
+      "65b0c00778fa213edd2e19a3f8e324183f9ab224ac1e72e310886323e4047657",
+      "5bd89812d469e240b9bb676392f9023525717921ff24e37aa15f918015c28d7f"
+    ],
+    "failed_holder_node_id": "5bd89812d469e240b9bb676392f9023525717921ff24e37aa15f918015c28d7f",
+    "find_value_after_holder_failure": true,
+    "find_value_rpc_count": 12,
+    "find_value_errors": [
+      "127.0.0.1:50276: [WinError 1225] Удаленный компьютер отклонил это сетевое подключение"
+    ],
+    "failed_lookup_candidate_detected": true,
+    "failed_lookup_candidate_evicted": true,
+    "seed_node_id": "d250b0b92e738cada58dd985cdd725724bb99ac49bab7d6654b98a44a48de221",
+    "seed_stopped": true,
+    "seedless_record_node_id": "82f5f0cc0d5399810cccc881784e85a91aafccf300d34132f7ac2a49fe461b99",
+    "seedless_record_key": "6917643d48df0d22ab99d2f1b7c59c269d932d7b6deb345a3d30207c7d0a30b6",
+    "find_node_without_seed": true,
+    "find_node_without_seed_rpc_count": 6,
+    "find_value_without_seed": true,
+    "find_value_without_seed_rpc_count": 11,
+    "relay_failure_scenario": "relay-failure.log (automated; also run as E5 regression)"
+  }
+}

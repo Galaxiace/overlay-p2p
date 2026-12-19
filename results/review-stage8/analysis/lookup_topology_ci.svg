@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="360" viewBox="0 0 820 360">
+<rect width="100%" height="100%" fill="white"/>
+<text x="410" y="36" text-anchor="middle" font-family="Arial" font-size="19">FIND_NODE: среднее и кластерный 95% bootstrap CI</text>
+<line x1="180" y1="285" x2="740" y2="285" stroke="#333"/>
+<line x1="180.0" y1="285" x2="180.0" y2="292" stroke="#333"/>
+<text x="180.0" y="315" text-anchor="middle" font-family="Arial" font-size="12">31.74</text>
+<line x1="292.0" y1="285" x2="292.0" y2="292" stroke="#333"/>
+<text x="292.0" y="315" text-anchor="middle" font-family="Arial" font-size="12">36.29</text>
+<line x1="404.0" y1="285" x2="404.0" y2="292" stroke="#333"/>
+<text x="404.0" y="315" text-anchor="middle" font-family="Arial" font-size="12">40.84</text>
+<line x1="516.0" y1="285" x2="516.0" y2="292" stroke="#333"/>
+<text x="516.0" y="315" text-anchor="middle" font-family="Arial" font-size="12">45.39</text>
+<line x1="628.0" y1="285" x2="628.0" y2="292" stroke="#333"/>
+<text x="628.0" y="315" text-anchor="middle" font-family="Arial" font-size="12">49.94</text>
+<line x1="740.0" y1="285" x2="740.0" y2="292" stroke="#333"/>
+<text x="740.0" y="315" text-anchor="middle" font-family="Arial" font-size="12">54.50</text>
+<text x="460" y="346" text-anchor="middle" font-family="Arial" font-size="13">Задержка поиска, мс (меньше — быстрее)</text>
+<text x="164" y="125" text-anchor="end" font-family="Arial" font-size="14">star</text>
+<line x1="266.8" y1="120" x2="441.7" y2="120" stroke="#276FBF" stroke-width="4"/>
+<line x1="266.8" y1="112" x2="266.8" y2="128" stroke="#276FBF" stroke-width="2"/>
+<line x1="441.7" y1="112" x2="441.7" y2="128" stroke="#276FBF" stroke-width="2"/>
+<circle cx="351.8" cy="120" r="7" fill="#276FBF"/>
+<text x="450.7" y="125" font-family="Arial" font-size="12">mean 38.72; runs=5</text>
+<text x="164" y="220" text-anchor="end" font-family="Arial" font-size="14">ring</text>
+<line x1="274.1" y1="215" x2="618.1" y2="215" stroke="#D1495B" stroke-width="4"/>
+<line x1="274.1" y1="207" x2="274.1" y2="223" stroke="#D1495B" stroke-width="2"/>
+<line x1="618.1" y1="207" x2="618.1" y2="223" stroke="#D1495B" stroke-width="2"/>
+<circle cx="427.9" cy="215" r="7" fill="#D1495B"/>
+<text x="627.1" y="220" font-family="Arial" font-size="12">mean 41.81; runs=5</text>
+<text x="410" y="70" text-anchor="middle" font-family="Arial" font-size="12">Единица bootstrap: независимый запуск, а не отдельный lookup</text>
+</svg>

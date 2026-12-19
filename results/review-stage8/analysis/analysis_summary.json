@@ -1,0 +1,74 @@
+{
+  "manifest_experiment": "stage8_repeated_overlay_and_tunnel_measurements",
+  "raw_counts": {
+    "convergence": 10,
+    "lookups": 300,
+    "holder_failures": 10,
+    "relay_failures": 5,
+    "message_deliveries": 30
+  },
+  "success_counts": {
+    "network_ready": 10,
+    "known_target_found": 300,
+    "record_found_after_holder_failure": 10,
+    "relay_recovery": 5,
+    "messages_acknowledged": 30
+  },
+  "topology_comparison": {
+    "star": {
+      "lookup_observations": 150,
+      "independent_runs": 5,
+      "mean_of_run_means_ms": 38.720013333333334,
+      "cluster_bootstrap_95_ci_mean_ms": [
+        35.26425333333333,
+        42.37242666666667
+      ]
+    },
+    "ring": {
+      "lookup_observations": 150,
+      "independent_runs": 5,
+      "mean_of_run_means_ms": 41.81295333333333,
+      "cluster_bootstrap_95_ci_mean_ms": [
+        35.561053333333334,
+        49.54100666666667
+      ]
+    },
+    "paired_difference_ring_minus_star_ms": {
+      "independent_run_pairs": 5,
+      "mean": 3.09294,
+      "cluster_bootstrap_95_ci": [
+        -2.898426666666667,
+        9.309460000000001
+      ]
+    }
+  },
+  "message_delivery_by_phase": {
+    "message_delivery": {
+      "n": 30,
+      "median_ms": 26.889,
+      "mean_ms": 371.6047,
+      "maximum_ms": 2111.295
+    },
+    "message_before_failure": {
+      "n": 25,
+      "median_ms": 26.451,
+      "mean_ms": 26.72408,
+      "maximum_ms": 29.273
+    },
+    "message_after_failover": {
+      "n": 5,
+      "median_ms": 2092.055,
+      "mean_ms": 2096.0078,
+      "maximum_ms": 2111.295
+    }
+  },
+  "interpretation": [
+    "В этом прогоне среднее по пяти независимым запускам: star 38.72 мс, ring 41.81 мс; парная разность ring − star 3.09 мс (95% кластерный bootstrap CI -2.90…9.31 мс).",
+    "Обе схемы завершили все контрольные известные цели; отказ хранителя и отказ relay восстановлены во всех записанных случаях.",
+    "Задержку доставки до отказа и после переключения следует интерпретировать раздельно: failover специально включает обнаружение отказа и восстановление маршрута.",
+    "Сравнение star/ring относится к локальному стенду из 15 узлов и не доказывает поведение Internet-scale сети.",
+    "Средние задержки включают планирование процессов и TLS накладные расходы локальной машины.",
+    "Успешные контрольные серии подтверждают только заданные сценарии; они не доказывают анонимность или устойчивость к Eclipse/Sybil.",
+    "Разброс измерений показан 95% bootstrap-интервалом для среднего; выбросы сохранены."
+  ]
+}

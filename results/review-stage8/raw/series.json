@@ -1,0 +1,35 @@
+{
+  "runs": [
+    {
+      "run_id": "run-01",
+      "scale_summary": "run-01/scale/stage6-summary.json"
+    },
+    {
+      "run_id": "run-02",
+      "scale_summary": "run-02/scale/stage6-summary.json"
+    },
+    {
+      "run_id": "run-03",
+      "scale_summary": "run-03/scale/stage6-summary.json"
+    },
+    {
+      "run_id": "run-04",
+      "scale_summary": "run-04/scale/stage6-summary.json"
+    },
+    {
+      "run_id": "run-05",
+      "scale_summary": "run-05/scale/stage6-summary.json"
+    }
+  ],
+  "counts": {
+    "convergence_observations": 10,
+    "lookups": 300,
+    "holder_failures": 10,
+    "relay_failures": 5,
+    "unique_message_deliveries": 30
+  },
+  "all_networks_ready": true,
+  "all_holder_failovers_found_record": true,
+  "all_relay_failovers_recovered": true,
+  "all_messages_acknowledged": true
+}

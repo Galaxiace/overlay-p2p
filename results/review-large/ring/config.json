@@ -1,0 +1,121 @@
+{
+  "name": "ring",
+  "neighbors": [
+    [
+      1,
+      20
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      5,
+      7
+    ],
+    [
+      6,
+      8
+    ],
+    [
+      7,
+      9
+    ],
+    [
+      8,
+      10
+    ],
+    [
+      9,
+      11
+    ],
+    [
+      10,
+      12
+    ],
+    [
+      11,
+      13
+    ],
+    [
+      12,
+      14
+    ],
+    [
+      13,
+      15
+    ],
+    [
+      14,
+      16
+    ],
+    [
+      15,
+      17
+    ],
+    [
+      16,
+      18
+    ],
+    [
+      17,
+      19
+    ],
+    [
+      18,
+      20
+    ],
+    [
+      0,
+      19
+    ]
+  ],
+  "launch_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+  ],
+  "nodes": 21,
+  "topology": "ring",
+  "k_bucket_size": 4,
+  "alpha": 3,
+  "rpc_timeout_seconds": 5.0,
+  "lookup_max_hops": 16,
+  "readiness": "21 TLS listeners ready; configured edges passed PING",
+  "listen_host": "127.0.0.1",
+  "listen_ports": "OS-assigned ephemeral TCP ports, persisted in routing exports"
+}

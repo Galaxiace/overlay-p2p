@@ -1,0 +1,26 @@
+{
+  "scheme": "star",
+  "node_count": 15,
+  "k_bucket_size": 3,
+  "alpha": 3,
+  "contact_counts": [
+    9,
+    6,
+    2,
+    6,
+    5,
+    5,
+    2,
+    6,
+    4,
+    4,
+    4,
+    5,
+    4,
+    4,
+    3
+  ],
+  "nodes_below_full_catalog": 15,
+  "fraction_below_full_catalog": 1.0,
+  "non_degenerate": true
+}

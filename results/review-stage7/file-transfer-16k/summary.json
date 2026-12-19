@@ -1,0 +1,15 @@
+{
+  "profile": "file-transfer-16k",
+  "file_transfer_enabled": true,
+  "chunk_size": 16384,
+  "max_file_size": 10485760,
+  "file_count": 7,
+  "all_hashes_valid": true,
+  "all_blocks_acknowledged": true,
+  "duplicate_ack_verified": true,
+  "corrupt_block_rejected": true,
+  "rejection_reason": "SHA-256 блока не совпадает",
+  "corrected_block_accepted": true,
+  "sha256_after_recovery": "644fdd6698f3376cbb4da28d26ea2f1bfcdee03b0a5bb8f5b9a5f81401abe1ec",
+  "results_csv": "results/review-stage7/file-transfer-16k/transfers.csv"
+}

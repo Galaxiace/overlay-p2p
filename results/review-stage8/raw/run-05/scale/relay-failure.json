@@ -1,0 +1,31 @@
+{
+  "unique_messages_before_failure": 5,
+  "unique_messages_after_failure": 1,
+  "unique_deliveries": 6,
+  "duplicate_ack": true,
+  "failover_recovered": true,
+  "message_ids": [
+    "9dfdcd2389a3a92219dc8265fb691582",
+    "3545e8d0a1c70f1b2e45c0d2a0b0fffc",
+    "9603e34f3fa728f68b0458df80903e3d",
+    "d43de3c44737529629991c5e7665b55a",
+    "005ac02e8faac0f124db99338173adc6",
+    "00b0adf728760a8778afcfee6adbeeba"
+  ],
+  "delivery_latencies_ms": [
+    25.125599997409154,
+    27.513400003954303,
+    25.795399997150525,
+    25.728000000526663,
+    26.717499997175764,
+    2088.1521999981487
+  ],
+  "delivery_phases": [
+    "before_failure",
+    "before_failure",
+    "before_failure",
+    "before_failure",
+    "before_failure",
+    "after_failover"
+  ]
+}

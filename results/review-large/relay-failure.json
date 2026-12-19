@@ -1,0 +1,19 @@
+{
+  "unique_messages_before_failure": 1,
+  "unique_messages_after_failure": 1,
+  "unique_deliveries": 2,
+  "duplicate_ack": true,
+  "failover_recovered": true,
+  "message_ids": [
+    "27838689d44f4a07da275a3d72812f43",
+    "c8be3ddb457e68c646e9beb7f8bb00fa"
+  ],
+  "delivery_latencies_ms": [
+    25.096299999859184,
+    2080.8414000057383
+  ],
+  "delivery_phases": [
+    "before_failure",
+    "after_failover"
+  ]
+}

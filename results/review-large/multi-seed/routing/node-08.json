@@ -1,0 +1,102 @@
+{
+  "format_version": 1,
+  "generated_at_utc": "2026-12-19T19:37:26.127510+00:00",
+  "local_node_id": "af6121ca4d1717e219ef001403e956f5bbd15f54e3bb5ea93bca9ef8c6a58dbc",
+  "k": 4,
+  "bucket_count_total": 256,
+  "bucket_count_nonempty": 5,
+  "contact_count": 11,
+  "buckets": [
+    {
+      "index": 250,
+      "contacts": [
+        {
+          "node_id": "ab43dfc174f71c745593f1d5832e3cfc25c33efada481438a1105770bd38ffd2",
+          "host": "127.0.0.1",
+          "port": 62369,
+          "last_seen": 41316.0771922
+        },
+        {
+          "node_id": "aa007a019fc26ccfbd9b2acada09dcc1b1acae6c29c76d64325dc5005d89ef4c",
+          "host": "127.0.0.1",
+          "port": 62378,
+          "last_seen": 41316.2792299
+        }
+      ]
+    },
+    {
+      "index": 252,
+      "contacts": [
+        {
+          "node_id": "b3da90f2dd63b90ebc6993474bb44e5acf1fbc174f684cbab33479fdc63618bb",
+          "host": "127.0.0.1",
+          "port": 62375,
+          "last_seen": 41316.1458401
+        }
+      ]
+    },
+    {
+      "index": 253,
+      "contacts": [
+        {
+          "node_id": "8d40ce871a830711c0f0bc5fd0c1632ebe7f15d64c3037daa710d6b36b0eca4e",
+          "host": "127.0.0.1",
+          "port": 62379,
+          "last_seen": 41316.3352448
+        }
+      ]
+    },
+    {
+      "index": 254,
+      "contacts": [
+        {
+          "node_id": "fcdfd83eeaa2580fd3e0a78a011ce12f7e6d12826c98d80bd684f73f5bafff3e",
+          "host": "127.0.0.1",
+          "port": 62376,
+          "last_seen": 41316.1784902
+        },
+        {
+          "node_id": "c0867c99a4dd8e9b07d98dc58269a97934b03a31f160bd87122e009db46e10a6",
+          "host": "127.0.0.1",
+          "port": 62380,
+          "last_seen": 41316.410268
+        },
+        {
+          "node_id": "f82223b53056e07a02028a121f1ec15bceb037f63b129be196b54e98487c52cb",
+          "host": "127.0.0.1",
+          "port": 62381,
+          "last_seen": 41316.498901
+        },
+        {
+          "node_id": "f9d5d15a549f79b0e25b4c956680bf9d912abe286500716765134b4a9be6132a",
+          "host": "127.0.0.1",
+          "port": 62385,
+          "last_seen": 41316.7166483
+        }
+      ]
+    },
+    {
+      "index": 255,
+      "contacts": [
+        {
+          "node_id": "33459d2f9720ef997e2815ddbbc390e93f258a59c6d2d289cb621ddb202809ad",
+          "host": "127.0.0.1",
+          "port": 62365,
+          "last_seen": 41316.0772237
+        },
+        {
+          "node_id": "4600d7c361895094a28f3541fd748b12bb077987377fb645668a8207ab41f6e0",
+          "host": "127.0.0.1",
+          "port": 62366,
+          "last_seen": 41316.0772459
+        },
+        {
+          "node_id": "46b3d29a151a78dabeafbf7d44579abca59df016e1dd7ffcf72a4c1007c79cfa",
+          "host": "127.0.0.1",
+          "port": 62367,
+          "last_seen": 41316.093929
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "scheme": "tree",
+  "node_count": 21,
+  "k_bucket_size": 4,
+  "alpha": 3,
+  "contact_counts": [
+    14,
+    9,
+    7,
+    10,
+    12,
+    13,
+    11,
+    13,
+    11,
+    11,
+    8,
+    11,
+    6,
+    10,
+    8,
+    8,
+    9,
+    8,
+    8,
+    11,
+    9
+  ],
+  "nodes_below_full_catalog": 21,
+  "fraction_below_full_catalog": 1.0,
+  "non_degenerate": true
+}

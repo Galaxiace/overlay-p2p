@@ -1,0 +1,11 @@
+﻿run_id,topology,node_count,tls_edge_readiness_ms,convergence_ms,lookup_trials,successful_lookups,network_ready,criterion
+run-01,star,15,855.868,2249.225,30,30,True,all configured TLS neighbor probes and all 30 known-target lookups succeed; elapsed from listener startup to final successful lookup
+run-01,ring,15,1753.318,3474.137,30,30,True,all configured TLS neighbor probes and all 30 known-target lookups succeed; elapsed from listener startup to final successful lookup
+run-02,star,15,697.623,1890.548,30,30,True,all configured TLS neighbor probes and all 30 known-target lookups succeed; elapsed from listener startup to final successful lookup
+run-02,ring,15,950.88,2141.594,30,30,True,all configured TLS neighbor probes and all 30 known-target lookups succeed; elapsed from listener startup to final successful lookup
+run-03,star,15,717.034,1820.144,30,30,True,all configured TLS neighbor probes and all 30 known-target lookups succeed; elapsed from listener startup to final successful lookup
+run-03,ring,15,810.21,1936.57,30,30,True,all configured TLS neighbor probes and all 30 known-target lookups succeed; elapsed from listener startup to final successful lookup
+run-04,star,15,676.663,1726.319,30,30,True,all configured TLS neighbor probes and all 30 known-target lookups succeed; elapsed from listener startup to final successful lookup
+run-04,ring,15,988.809,2410.751,30,30,True,all configured TLS neighbor probes and all 30 known-target lookups succeed; elapsed from listener startup to final successful lookup
+run-05,star,15,669.438,1950.481,30,30,True,all configured TLS neighbor probes and all 30 known-target lookups succeed; elapsed from listener startup to final successful lookup
+run-05,ring,15,777.314,1822.28,30,30,True,all configured TLS neighbor probes and all 30 known-target lookups succeed; elapsed from listener startup to final successful lookup

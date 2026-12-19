@@ -1,0 +1,92 @@
+FSM tunnel=feb3ecc476bd208ef78dad54e427b5cb state=BUILDING reason=начато построение маршрута time=2026-12-19T19:40:35.178161+00:00
+BUILD_ACK file-transfer-16k-Relay-01 51e71de6bfa5 tunnel=feb3ecc476bd208ef78dad54e427b5cb role=relay-1/2
+BUILD_ACK file-transfer-16k-Relay-02 7a12958a370f tunnel=feb3ecc476bd208ef78dad54e427b5cb role=relay-2/2
+BUILD_ACK file-transfer-16k-Destination 0af0134635a2 tunnel=feb3ecc476bd208ef78dad54e427b5cb role=destination
+FSM tunnel=feb3ecc476bd208ef78dad54e427b5cb state=ACTIVE reason=получены подтверждения всех участников (3) time=2026-12-19T19:40:35.197528+00:00
+TUNNEL_ACTIVE id=feb3ecc476bd208ef78dad54e427b5cb relays=2 score_ms=19.36
+FSM tunnel=6d6c0286a6f2622282e37e2e0bd44c70 state=BUILDING reason=начато построение маршрута time=2026-12-19T19:40:35.197542+00:00
+BUILD_ACK file-transfer-16k-Relay-03 6252d1fa6566 tunnel=6d6c0286a6f2622282e37e2e0bd44c70 role=relay-1/2
+BUILD_ACK file-transfer-16k-Relay-04 fd2e7a66a433 tunnel=6d6c0286a6f2622282e37e2e0bd44c70 role=relay-2/2
+BUILD_ACK file-transfer-16k-Destination 0af0134635a2 tunnel=6d6c0286a6f2622282e37e2e0bd44c70 role=destination
+FSM tunnel=6d6c0286a6f2622282e37e2e0bd44c70 state=ACTIVE reason=получены подтверждения всех участников (3) time=2026-12-19T19:40:35.215164+00:00
+TUNNEL_ACTIVE id=6d6c0286a6f2622282e37e2e0bd44c70 relays=2 score_ms=17.63
+FSM tunnel=2285fa6261540b784b899ef2c540533e state=BUILDING reason=начато построение маршрута time=2026-12-19T19:40:35.215180+00:00
+BUILD_ACK file-transfer-16k-Relay-05 53c3f01fa3f1 tunnel=2285fa6261540b784b899ef2c540533e role=relay-1/2
+BUILD_ACK file-transfer-16k-Relay-06 62a3ef381bd3 tunnel=2285fa6261540b784b899ef2c540533e role=relay-2/2
+BUILD_ACK file-transfer-16k-Destination 0af0134635a2 tunnel=2285fa6261540b784b899ef2c540533e role=destination
+FSM tunnel=2285fa6261540b784b899ef2c540533e state=ACTIVE reason=получены подтверждения всех участников (3) time=2026-12-19T19:40:35.232088+00:00
+TUNNEL_ACTIVE id=2285fa6261540b784b899ef2c540533e relays=2 score_ms=16.92
+POOL_READY active=2285fa6261540b784b899ef2c540533e prepared=3
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=310 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=310 next=127.0.0.1:59068
+DELIVER endpoint=0af0134635a2 message_id=623b740804a1f1560fe9032c4af5a828 bytes=294
+TUNNEL_ACK message_id=623b740804a1f1560fe9032c4af5a828 status=delivered via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=310 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=310 next=127.0.0.1:59068
+DEDUP endpoint message_id=623b740804a1f1560fe9032c4af5a828 — повтор не обработан
+TUNNEL_ACK message_id=623b740804a1f1560fe9032c4af5a828 status=duplicate via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=314 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=314 next=127.0.0.1:59068
+DELIVER endpoint=0af0134635a2 message_id=57577d7a40a60b493d8775dac2bfa9d5 bytes=298
+TUNNEL_ACK message_id=57577d7a40a60b493d8775dac2bfa9d5 status=delivered via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=314 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=314 next=127.0.0.1:59068
+DEDUP endpoint message_id=57577d7a40a60b493d8775dac2bfa9d5 — повтор не обработан
+TUNNEL_ACK message_id=57577d7a40a60b493d8775dac2bfa9d5 status=duplicate via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=5773 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=5773 next=127.0.0.1:59068
+DELIVER endpoint=0af0134635a2 message_id=5ce2fa5633ee026d3e9b87a4fd68394e bytes=5757
+TUNNEL_ACK message_id=5ce2fa5633ee026d3e9b87a4fd68394e status=delivered via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=5773 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=5773 next=127.0.0.1:59068
+DEDUP endpoint message_id=5ce2fa5633ee026d3e9b87a4fd68394e — повтор не обработан
+TUNNEL_ACK message_id=5ce2fa5633ee026d3e9b87a4fd68394e status=duplicate via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=5777 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=5777 next=127.0.0.1:59068
+DELIVER endpoint=0af0134635a2 message_id=af942ce664fbfd803c8af6a23f98d868 bytes=5761
+TUNNEL_ACK message_id=af942ce664fbfd803c8af6a23f98d868 status=delivered via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=5777 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=5777 next=127.0.0.1:59068
+DEDUP endpoint message_id=af942ce664fbfd803c8af6a23f98d868 — повтор не обработан
+TUNNEL_ACK message_id=af942ce664fbfd803c8af6a23f98d868 status=duplicate via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=5777 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=5777 next=127.0.0.1:59068
+DELIVER endpoint=0af0134635a2 message_id=5fcb16908c5e2aa551a15e2b0b3b955a bytes=5761
+TUNNEL_ACK message_id=5fcb16908c5e2aa551a15e2b0b3b955a status=delivered via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=5777 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=5777 next=127.0.0.1:59068
+DEDUP endpoint message_id=5fcb16908c5e2aa551a15e2b0b3b955a — повтор не обработан
+TUNNEL_ACK message_id=5fcb16908c5e2aa551a15e2b0b3b955a status=duplicate via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=22162 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=22162 next=127.0.0.1:59068
+DELIVER endpoint=0af0134635a2 message_id=0047ff4fe04e9456f78d19927f2c81f7 bytes=22146
+TUNNEL_ACK message_id=0047ff4fe04e9456f78d19927f2c81f7 status=delivered via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=22162 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=22162 next=127.0.0.1:59068
+DEDUP endpoint message_id=0047ff4fe04e9456f78d19927f2c81f7 — повтор не обработан
+TUNNEL_ACK message_id=0047ff4fe04e9456f78d19927f2c81f7 status=duplicate via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=22162 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=22162 next=127.0.0.1:59068
+DELIVER endpoint=0af0134635a2 message_id=2b735c33aa13f6b10b42b05e04349ee2 bytes=22146
+TUNNEL_ACK message_id=2b735c33aa13f6b10b42b05e04349ee2 status=delivered via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=22162 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=22162 next=127.0.0.1:59068
+DELIVER endpoint=0af0134635a2 message_id=779ae9fc07745964a0814f675cc790c2 bytes=22146
+TUNNEL_ACK message_id=779ae9fc07745964a0814f675cc790c2 status=delivered via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=338 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=338 next=127.0.0.1:59068
+DELIVER endpoint=0af0134635a2 message_id=fd99d439f606a756b5c996cdae97804e bytes=322
+TUNNEL_ACK message_id=fd99d439f606a756b5c996cdae97804e status=delivered via=2285fa6261540b784b899ef2c540533e
+RELAY 1/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=22162 next=127.0.0.1:59067
+RELAY 2/2 tunnel=2285fa6261540b784b899ef2c540533e ciphertext_bytes=22162 next=127.0.0.1:59068
+DEDUP endpoint message_id=2b735c33aa13f6b10b42b05e04349ee2 — повтор не обработан
+TUNNEL_ACK message_id=2b735c33aa13f6b10b42b05e04349ee2 status=duplicate via=2285fa6261540b784b899ef2c540533e
+FSM tunnel=feb3ecc476bd208ef78dad54e427b5cb state=CLOSING reason=запрошено штатное закрытие time=2026-12-19T19:40:35.618562+00:00
+FSM tunnel=feb3ecc476bd208ef78dad54e427b5cb state=DEAD reason=ресурсы маршрута освобождены time=2026-12-19T19:40:35.634526+00:00
+TUNNEL_DEAD id=feb3ecc476bd208ef78dad54e427b5cb
+FSM tunnel=6d6c0286a6f2622282e37e2e0bd44c70 state=CLOSING reason=запрошено штатное закрытие time=2026-12-19T19:40:35.634539+00:00
+FSM tunnel=6d6c0286a6f2622282e37e2e0bd44c70 state=DEAD reason=ресурсы маршрута освобождены time=2026-12-19T19:40:35.649893+00:00
+TUNNEL_DEAD id=6d6c0286a6f2622282e37e2e0bd44c70
+FSM tunnel=2285fa6261540b784b899ef2c540533e state=CLOSING reason=запрошено штатное закрытие time=2026-12-19T19:40:35.649905+00:00
+FSM tunnel=2285fa6261540b784b899ef2c540533e state=DEAD reason=ресурсы маршрута освобождены time=2026-12-19T19:40:35.665119+00:00
+TUNNEL_DEAD id=2285fa6261540b784b899ef2c540533e

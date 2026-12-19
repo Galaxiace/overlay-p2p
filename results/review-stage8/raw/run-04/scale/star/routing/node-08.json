@@ -1,0 +1,28 @@
+{
+  "format_version": 1,
+  "generated_at_utc": "2026-12-19T19:43:59.269924+00:00",
+  "local_node_id": "349559fff72ac6241078242a9ab1b693f622b606539a5a43ff5e627110499953",
+  "k": 3,
+  "bucket_count_total": 256,
+  "bucket_count_nonempty": 1,
+  "contact_count": 2,
+  "buckets": [
+    {
+      "index": 253,
+      "contacts": [
+        {
+          "node_id": "13a07dc8ce6d3a080d1e3ad2009df5fe41e6cbb9c9a73227055685e3e6c9e751",
+          "host": "127.0.0.1",
+          "port": 51631,
+          "last_seen": 41709.6943402
+        },
+        {
+          "node_id": "1766f0dc0bb7b30f2a90d304edc980758f5243b3b4a789baf86a4fea555375c8",
+          "host": "127.0.0.1",
+          "port": 51642,
+          "last_seen": 41709.7657659
+        }
+      ]
+    }
+  ]
+}

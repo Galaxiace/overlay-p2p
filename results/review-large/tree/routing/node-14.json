@@ -1,0 +1,74 @@
+{
+  "format_version": 1,
+  "generated_at_utc": "2026-12-19T19:37:12.551157+00:00",
+  "local_node_id": "8d40ce871a830711c0f0bc5fd0c1632ebe7f15d64c3037daa710d6b36b0eca4e",
+  "k": 4,
+  "bucket_count_total": 256,
+  "bucket_count_nonempty": 3,
+  "contact_count": 8,
+  "buckets": [
+    {
+      "index": 253,
+      "contacts": [
+        {
+          "node_id": "ab43dfc174f71c745593f1d5832e3cfc25c33efada481438a1105770bd38ffd2",
+          "host": "127.0.0.1",
+          "port": 61807,
+          "last_seen": 41302.8163032
+        },
+        {
+          "node_id": "aa007a019fc26ccfbd9b2acada09dcc1b1acae6c29c76d64325dc5005d89ef4c",
+          "host": "127.0.0.1",
+          "port": 61816,
+          "last_seen": 41302.8163349
+        },
+        {
+          "node_id": "af6121ca4d1717e219ef001403e956f5bbd15f54e3bb5ea93bca9ef8c6a58dbc",
+          "host": "127.0.0.1",
+          "port": 61811,
+          "last_seen": 41302.8322694
+        },
+        {
+          "node_id": "b3da90f2dd63b90ebc6993474bb44e5acf1fbc174f684cbab33479fdc63618bb",
+          "host": "127.0.0.1",
+          "port": 61813,
+          "last_seen": 41302.8323016
+        }
+      ]
+    },
+    {
+      "index": 254,
+      "contacts": [
+        {
+          "node_id": "fcdfd83eeaa2580fd3e0a78a011ce12f7e6d12826c98d80bd684f73f5bafff3e",
+          "host": "127.0.0.1",
+          "port": 61814,
+          "last_seen": 41302.816357
+        },
+        {
+          "node_id": "c0867c99a4dd8e9b07d98dc58269a97934b03a31f160bd87122e009db46e10a6",
+          "host": "127.0.0.1",
+          "port": 61818,
+          "last_seen": 41302.8626893
+        },
+        {
+          "node_id": "f9d5d15a549f79b0e25b4c956680bf9d912abe286500716765134b4a9be6132a",
+          "host": "127.0.0.1",
+          "port": 61823,
+          "last_seen": 41303.1320177
+        }
+      ]
+    },
+    {
+      "index": 255,
+      "contacts": [
+        {
+          "node_id": "5a904a31e7b8d79ac639685a5ec297258edaf1aef0a45080d8135bf06623744b",
+          "host": "127.0.0.1",
+          "port": 61809,
+          "last_seen": 41302.832324
+        }
+      ]
+    }
+  ]
+}

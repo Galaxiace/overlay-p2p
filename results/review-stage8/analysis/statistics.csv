@@ -1,0 +1,12 @@
+﻿series,metric,n,minimum,maximum,median,mean,unit,p95,p99,outlier_rule
+network_convergence,convergence_ms,10,1726.319,3474.137,1943.5255,2142.2049,ms,,,none; all valid observations retained
+network_readiness,tls_edge_readiness_ms,10,669.438,1753.318,793.762,889.7157,ms,,,none; all valid observations retained
+lookup_all,duration_ms,300,21.0,123.899,38.7385,40.26648333333333,ms,64.107,,none; all valid observations retained
+lookup_all,rpc_count,300,4.0,4.0,4.0,4.0,RPC/search,4.0,,none; all valid observations retained
+lookup_all,iteration_count,300,2.0,2.0,2.0,2.0,iterations/search,2.0,,none; all valid observations retained
+holder_failure,rpc_count,10,8.0,14.0,12.0,11.7,RPC/search,,,none; all valid observations retained
+message_delivery,delivery_ms,30,24.792,2111.295,26.889,371.6047,ms,2101.073,,none; all valid observations retained
+message_before_failure,delivery_ms,25,24.792,29.273,26.451,26.72408,ms,29.271,,none; all valid observations retained
+message_after_failover,delivery_ms,5,2087.464,2111.295,2092.055,2096.0078,ms,,,none; all valid observations retained
+lookup_star,duration_ms,150,21.664,88.589,37.9345,38.720013333333334,ms,57.49,,none; all valid observations retained
+lookup_ring,duration_ms,150,21.0,123.899,39.01,41.81295333333333,ms,69.63,,none; all valid observations retained

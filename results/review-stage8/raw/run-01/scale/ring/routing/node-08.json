@@ -1,0 +1,79 @@
+{
+  "format_version": 1,
+  "generated_at_utc": "2026-12-19T19:42:52.325615+00:00",
+  "local_node_id": "925c1156e4cb1586923c9cec8d79f8ef49d43960b0a3cf38bc080635b2bd5c31",
+  "k": 3,
+  "bucket_count_total": 256,
+  "bucket_count_nonempty": 4,
+  "contact_count": 8,
+  "buckets": [
+    {
+      "index": 252,
+      "contacts": [
+        {
+          "node_id": "8d3f30c21830c17cf81cd085e1ffd8324f7a98cfc59900f10bdba0dd9358f072",
+          "host": "127.0.0.1",
+          "port": 57650,
+          "last_seen": 41642.3428998
+        },
+        {
+          "node_id": "8e6b812af16e94e71323fc97520e2c79139e1e9d9ec4525847b9c055df3f68ca",
+          "host": "127.0.0.1",
+          "port": 57657,
+          "last_seen": 41642.4598908
+        }
+      ]
+    },
+    {
+      "index": 253,
+      "contacts": [
+        {
+          "node_id": "a11c170da14d4c08667d420c205bb72b084a66e7baf0d4e34b69052cf8f159bf",
+          "host": "127.0.0.1",
+          "port": 57652,
+          "last_seen": 41642.3096254
+        },
+        {
+          "node_id": "a700a3ea6573ab03f9551515ba46c81240075ed816f12dd98b019c135a3d2fc4",
+          "host": "127.0.0.1",
+          "port": 57658,
+          "last_seen": 41642.5673228
+        }
+      ]
+    },
+    {
+      "index": 254,
+      "contacts": [
+        {
+          "node_id": "ee789c4fc64c0a7b0c67ccaaeb20089eafe9dfd43d67db3fa39a7249166f54da",
+          "host": "127.0.0.1",
+          "port": 57653,
+          "last_seen": 41642.2588443
+        },
+        {
+          "node_id": "dfd44258e4a83eb14c2010b45e05dd766e35c825c7baf6ec1fefbbdb904c1e79",
+          "host": "127.0.0.1",
+          "port": 57651,
+          "last_seen": 41642.3096713
+        }
+      ]
+    },
+    {
+      "index": 255,
+      "contacts": [
+        {
+          "node_id": "2466d9b10490b5610803ce2ad9191ebee527e366d71387b6ab6e0f5d08dd6c78",
+          "host": "127.0.0.1",
+          "port": 57654,
+          "last_seen": 41642.2590389
+        },
+        {
+          "node_id": "302a3bf464c33e2a0ccc98fb3bdf552dfd8bf39a0804663f3fc4b37216885bd7",
+          "host": "127.0.0.1",
+          "port": 57656,
+          "last_seen": 41642.3742226
+        }
+      ]
+    }
+  ]
+}
