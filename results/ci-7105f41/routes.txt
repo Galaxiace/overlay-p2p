@@ -1,0 +1,4 @@
+10.81.0.0/30 dev ab proto kernel scope link src 10.81.0.1 
+10.81.0.0/30 dev ba proto kernel scope link src 10.81.0.2 
+10.81.0.4/30 dev bc proto kernel scope link src 10.81.0.5 
+10.81.0.4/30 dev cb proto kernel scope link src 10.81.0.6 

@@ -1,0 +1,3 @@
+qdisc noqueue 0: root refcnt 2 
+qdisc netem 8001: root refcnt 5 limit 1000 delay 20ms seed 4130610592610876019
+qdisc netem 8001: root refcnt 5 limit 1000 delay 20ms loss 1% seed 4130610592610876019

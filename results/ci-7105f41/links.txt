@@ -1,0 +1,16 @@
+PING 10.81.0.2 (10.81.0.2) 56(84) bytes of data.
+64 bytes from 10.81.0.2: icmp_seq=1 ttl=64 time=0.030 ms
+64 bytes from 10.81.0.2: icmp_seq=2 ttl=64 time=0.039 ms
+
+--- 10.81.0.2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1014ms
+rtt min/avg/max/mdev = 0.030/0.034/0.039/0.004 ms
+PING 10.81.0.6 (10.81.0.6) 56(84) bytes of data.
+64 bytes from 10.81.0.6: icmp_seq=1 ttl=64 time=0.029 ms
+64 bytes from 10.81.0.6: icmp_seq=2 ttl=64 time=0.043 ms
+
+--- 10.81.0.6 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1021ms
+rtt min/avg/max/mdev = 0.029/0.036/0.043/0.007 ms
+RTNETLINK answers: Network is unreachable
+ping: connect: Network is unreachable
